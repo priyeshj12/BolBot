@@ -1,0 +1,16 @@
+{
+  "tasks": [
+    {
+      "first_name": "RandomName",
+      "last_name": "RandomLastName",
+      "password": "RandomPassword",
+      "street": "RandomStraat",
+      "house_number": "1",
+      "postal_code": "1234 AB",
+      "city": "Stad",
+      "telephone": "random",
+      "catchall": "@catchall.com",
+      "quantity": 5
+    }
+  ]
+}
