@@ -24,12 +24,10 @@ if __name__ == "__main__":
             login_tasks = list(reader)
 
         generator_tasks = json.loads(open("config/gen.json", "r").read())
-        print(generator_tasks)
 
         thread_amount_login = len(login_tasks)
         thread_amount_generator = generator_tasks['tasks'][0]['quantity']
-        print(thread_amount_generator)
-
+        
         print("Loaded settings.json successfully")
         print(f"Loaded {thread_amount_login} login tasks successfully")
         print(f"Webhook: {settings['webHook']}")
