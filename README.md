@@ -17,7 +17,7 @@ Ensure you have the following installed:
 1. **Open Terminal**
 2. **Clone the repository** (if not downloaded as a zip):
    ```sh
-   git clone [<repository_url](https://github.com/priyeshj12/BolBot/)>
+   git clone https://github.com/priyeshj12/BolBot
    cd BolBot
    ```
 3. **Create a virtual environment**:
@@ -39,7 +39,7 @@ Ensure you have the following installed:
 1. **Open Command Prompt or PowerShell**
 2. **Clone the repository** (if not downloaded as a zip):
    ```sh
-   git clone <[repository_url](https://github.com/priyeshj12/BolBot/)>
+   git clone https://github.com/priyeshj12/BolBot/
    cd BolBot
    ```
 3. **Create a virtual environment**:
