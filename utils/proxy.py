@@ -1,4 +1,4 @@
-from proxymanager import ProxyManager
+from utils.proxymanager import ProxyManager
 
 def get_proxy():
     proxy_manager = ProxyManager('config/proxylist.txt')

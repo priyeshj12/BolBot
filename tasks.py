@@ -23,21 +23,22 @@ def main_login(thread, tasks, settings, max_retries=3):
     
     user_agent = get_random_user_agent()
     proxy = get_proxy()
+    print(f"[{thread}] Using Proxy:", proxy)
 
     # **Retry Login Logic**
     for attempt in range(max_retries):
-        login_success = login(thread, session, proxy, user_agent, email, password, settings['2capkey'])
+        login_success = login(thread, session, proxy, user_agent, email, password, settings['capmonsterKey'])
         
         if login_success:
-            print(f"[{now()}] " + Fore.GREEN + f"✅ Login successful on attempt {attempt + 1}.")
+            print(f"[{now()}] [Task {thread}] " + Fore.GREEN + f"✅ Login successful on attempt {attempt + 1}.")
             break  # Exit retry loop if login works
         else:
-            print(f"[{now()}] " + Fore.RED + f"⚠️ Login failed on attempt {attempt + 1}. Retrying...")
+            print(f"[{now()}] [Task {thread}] " + Fore.RED + f"⚠️ Login failed on attempt {attempt + 1}. Retrying...")
             time.sleep(2 ** attempt)  # Exponential backoff (2s, 4s, 8s)
 
     # **Abort if all login attempts fail**
     if not login_success:
-        print(f"[{now()}] " + Fore.RED + "❌ Login failed after maximum retries. Exiting...")
+        print(f"[{now()}] [Task {thread}] " + Fore.RED + "❌ Login failed after maximum retries. Exiting...")
         return False  # Stop script execution
 
     while True:
