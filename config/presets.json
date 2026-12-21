@@ -1,0 +1,25 @@
+{
+  "presets": [
+    {
+      "name": "Fast five",
+      "count": 5,
+      "profiles": ["Home", "School", "Parents"],
+      "quantity": 1
+    },
+    {
+      "name": "Careful buyer",
+      "count": 2,
+      "profiles": ["Home"],
+      "quantity": 1,
+      "maxPrice": 60.0,
+      "handoff": true
+    },
+    {
+      "name": "AfterPay trio",
+      "count": 3,
+      "profiles": ["School", "Parents"],
+      "quantity": 2,
+      "afterpay": true
+    }
+  ]
+}

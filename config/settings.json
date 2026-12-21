@@ -1,6 +1,12 @@
 {
-    "webHook": "",
-    "delay": 2000,
-    "atcDelay": 1500,
-    "capmonsterKey": ""
+  "delay": 2000,
+  "atcDelay": 1500,
+  "retries": { "safe": 3, "surprise": 5, "generator": 3 },
+  "maxRounds": 4,
+  "monitorTimeout": 600,
+  "handoffTimeout": 60,
+  "captchaWorkers": 3,
+  "proxyBenchAfter": 2,
+  "proxyBenchSeconds": 30,
+  "exportDir": "output"
 }

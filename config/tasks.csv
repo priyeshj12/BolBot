@@ -1,2 +1,6 @@
-EMAIL,PASSWORD,URL,BANK,QUANTITY,AFTERPAY
-test_mail@catchall.com,Password123,https://www.bol.com/nl/nl/p/maison-martin-margiela/1001004006827830/,INGBNL2A,1,NO
+GROUP,EMAIL,PASSWORD,PROFILE,URL,QUANTITY,MAX_PRICE,AFTERPAY,HANDOFF
+Original task,test_mail@example.com,Password123,Home,https://www.bol.com/nl/nl/p/maison-martin-margiela/1001004006827830/,1,,NO,NO
+Card collectors,collector01@example.com,Password123,Home,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,1,59.99,NO,NO
+Card collectors,collector02@example.com,Password123,School,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,1,59.99,NO,NO
+Card collectors,collector03@example.com,Password123,Parents,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,1,59.99,YES,NO
+Jubilee tin,collector04@example.com,Password123,School,https://shop.example.com/p/silver-jubilee-card-tin/9900000000000002/,2,,NO,YES

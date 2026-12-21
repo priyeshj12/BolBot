@@ -1,0 +1,18 @@
+[project]
+name = "bolbot"
+version = "2.0.0"
+description = "An archived checkout bot, rebuilt as a simulation that never goes online."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.mypy]
+strict = true
+packages = ["bolbot"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ARG", "PL"]
+ignore = ["E501", "PLR0913", "PLR2004"]
