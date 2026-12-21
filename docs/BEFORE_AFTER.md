@@ -1,54 +1,52 @@
-# Before and after
+# Bugs in the old code
 
-Every problem below was confirmed in the original source (tag `v1-original`). Those marked "ran" were also triggered by running the original functions with the network replaced by stubs.
+All of these are in the code under the tag `v1-original`. The ones with a * were also checked by running the old functions with a fake `requests`.
 
 ## Crashes
 
-| Problem in the original | Confirmed | Design in the rebuild |
-|---|---|---|
-| `suprise()` reads `settings['2capkey']`, which is not in `settings.json`, so surprise mode stops with a `KeyError` (`tasks.py:135`) | ran | Settings are loaded once into a typed object. Missing and unknown fields are reported at startup |
-| `login()` calls `captcha(...)`, which does not exist. The real function is `solve_captcha` (`modules/authentication.py:137`) | ran, `NameError` | One captcha queue, used by login and registration. Strict type checks catch unknown names |
-| A leftover `time.sleep(1000)` right before that call, and another in `send_discord_embed` (`helpers.py:162`) | ran | All waiting goes through the scheduler, has a limit and can be cancelled |
-| `payment.py` calls `checkout.run_checkout`, which does not exist (`modules/payment.py:32`) | ran, `AttributeError` | `SoldOut` is a typed error. The runner sends the task back to `MONITOR` |
-| `price` is only assigned in the script fallback of `scraping_payment_tokens`, so the normal path crashes (`modules/payment.py:63`) | ran, `UnboundLocalError` | The store returns a complete `PaymentPlan` or raises an error |
-| `payment()` returns `False` on failure while callers unpack three values (`tasks.py:51`) | ran, `TypeError` | Stages return typed results or raise typed errors |
-| An empty `proxylist.txt`, which is what shipped, crashes every task (`utils/proxymanager.py:14`) | ran, `ValueError` | An empty list means a direct connection |
+| Old code | Now |
+| --- | --- |
+| * `suprise()` reads `settings['2capkey']`, but that is not in `settings.json`, so surprise mode always crashed | Settings are checked when the bot starts |
+| * `login()` calls `captcha()`, which does not exist. It should be `solve_captcha()` | One `CaptchaQueue` for login and registration |
+| * There is a `time.sleep(1000)` right before that, and one in `send_discord_embed()` | Gone. Every wait goes through the clock and can be stopped |
+| * `payment.py` calls `checkout.run_checkout()`, which does not exist | `SoldOut` sends a task back to the monitor |
+| * `price` only gets a value in the fallback, so the normal way crashes | `open_checkout()` always returns the price |
+| * `payment()` returns `False` when it fails, but the caller expects 3 values | Steps return a result or raise an error |
+| * An empty `proxylist.txt` crashes every task, and it was empty by default | No proxies means no proxy |
 
-## Loops and timing
+## Loops and delays
 
-| Problem in the original | Confirmed | Design in the rebuild |
-|---|---|---|
-| The `while True` loops in `tasks.py` set `payment_var = True` just before testing it, so they can never retry | read | One loop over a limited number of rounds, used by every mode |
-| The offer loop in `checkout.py` never ends while there is no first-party offer. The add-to-cart loop ends on status 200 or 403, but repeats forever on anything else | read | The product monitor has a timeout, and every stage has a maximum number of attempts |
-| The backoff comments in `tasks.py` say 2, 4, 8 seconds, but `2 ** attempt` counts from 0 and gives 1, 2, 4. The same comment in `authentication.py` is correct, because that loop counts from 1 | ran | `RetryPolicy.delay_after()` gives 2, 4, 8, and a test checks it |
-| `delay` and `atcDelay` are printed at startup but never used | read | `delay` is the time between stock checks, `atcDelay` the pause before adding to the cart |
+| Old code | Now |
+| --- | --- |
+| The `while True` loops in `tasks.py` always stop after one time, so they never retry | A task goes back to the monitor, 4 times at most |
+| The loop that looks for an offer never stops if there is none. The ATC loop only stops on status 200 or 403 | The monitor has a time out and every step has a maximum of attempts |
+| * The comments in `tasks.py` say 2, 4, 8 seconds, but it waits 1, 2, 4. In `authentication.py` it was right | It waits 2, 4, 8 |
+| `delay` and `atcDelay` are printed but not used | Both are used |
 
-## Silent mistakes
+## Things that went wrong without an error
 
-| Problem in the original | Confirmed | Design in the rebuild |
-|---|---|---|
-| When the last payment step fails, `payment()` still prints "Payment successful" and passes `False` on as the payment link, which then triggers the 1000 second sleep (`modules/payment.py:244`) | ran | An order only exists after the last step succeeded |
-| The result of `add_to_cart` is ignored, so a task goes on to pay with an empty cart (`tasks.py:48`) | read | A failed stage raises, so the next stage never starts |
-| Any seller with "Bol" in the name counts as bol.com itself (`modules/checkout.py:40`) | read | The name must match completely. The simulated store includes "Bolder Deals" to prove it |
-| `AFTERPAY` is read from `tasks.csv` and passed along, but nothing uses it | read | AfterPay is a payment method and skips the bank choice |
-| `OFFER_CACHE` is written but never read | read | Removed. Tasks that want the same product share one monitor |
-| `get_random_string` picks its random length once, at import, so all accounts in a run get names of the same length (`helpers.py:19`) | ran | The length is chosen on every call |
-| `telephone` in `gen.json` is never used | read | Removed. A fake number is generated |
-| The random user agent is only used for some requests. Others send a hardcoded one in the same session | read | A session has one user agent for its whole life |
+| Old code | Now |
+| --- | --- |
+| * If the last payment step fails it still prints "Payment successful", and then sleeps 1000 seconds in the Discord function | An order is only made after the last step |
+| Nothing checks if ATC worked, so a task can go on to pay with an empty cart | A failed step stops the rest |
+| Every seller with "Bol" in the name counts as bol.com | The name has to match completely |
+| `AFTERPAY` is read but not used | AfterPay is a payment method |
+| `OFFER_CACHE` is filled but never read | Gone |
+| * `get_random_string()` picks a length once, so all emails are equally long | New length every time |
+| `telephone` in `gen.json` is not used | Gone |
+| Some requests use the random user agent and others a fixed one | One per task |
 
-## Structure and safety
+## Other
 
-| Problem in the original | Confirmed | Design in the rebuild |
-|---|---|---|
-| `main_login` and `suprise` are near duplicates | read | Safe and surprise mode are the same route with different settings |
-| The same headers and log formatting are copied through every module | read | The store publishes requests in one place, and events format themselves |
-| CSRF, CRV and XSRF tokens and complete proxy credentials are printed to the console | read | Secrets mask themselves in logs, exports and recordings |
-| Generated passwords are written to CSV in plain text | read | Masked |
-| Several threads append to the same CSV files without a lock | read | Results are collected from events and written once |
-| `os.system("clear")` fails on Windows | read | Textual draws the screen on every platform |
-| Paths such as `config/settings.json` only work from the project folder | read | Paths are based on the location of the package |
-| `helpers.py` imports `settings` without using it, `generate_crvtoken` is never called and `requests`, `time` and `Fore` are imported twice | read | Removed |
+| Old code | Now |
+| --- | --- |
+| `main_login()` and `suprise()` are almost the same | One `BuyTask` for both |
+| Headers and log lines are copied everywhere | Requests are in `shop.py`, log lines in `console.py` |
+| Tokens and proxy passwords are printed | Never printed |
+| Passwords of new accounts are saved in the CSV | Replaced by `********` |
+| Threads write to the same CSV at the same time | Saved once, when all tasks are done |
+| `os.system("clear")` does not work on Windows | Uses `cls` there |
+| Config files are only found when you start from the project folder | Works from every folder |
+| Unused `generate_crvtoken()` and double imports in `helpers.py` | Gone |
 
-## Settings that disappeared
-
-`webHook` and `capmonsterKey` are gone on purpose. The simulation sends no messages and solves no captchas, so it should not ask for a webhook or a key. The config loader refuses both fields.
+`webHook` and `capmonsterKey` are gone from the settings. Nothing gets sent or solved, so there is no reason to fill them in.

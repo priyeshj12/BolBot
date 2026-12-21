@@ -23,4 +23,4 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -r requirements.txt
       - run: python -m pytest
-      - run: python -m bolbot --headless --speed max
+      - run: python main.py --demo --speed max

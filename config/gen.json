@@ -1,11 +1,11 @@
 {
-  "first_name": "RandomName",
-  "last_name": "RandomLastName",
-  "password": "RandomPassword",
-  "street": "RandomStraat",
-  "house_number": "1",
-  "postal_code": "1234 AB",
-  "city": "Stad",
-  "catchall": "@example.com",
-  "quantity": 5
+    "first_name": "RandomName",
+    "last_name": "RandomLastName",
+    "password": "RandomPassword",
+    "street": "RandomStraat",
+    "house_number": "1",
+    "postal_code": "1234 AB",
+    "city": "Stad",
+    "catchall": "@example.com",
+    "quantity": 5
 }

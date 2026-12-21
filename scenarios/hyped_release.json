@@ -1,55 +1,18 @@
 {
-  "description": "A trading card release: long wait, few boxes, many buyers",
-  "seed": 2021,
-  "duration": 60,
-  "handoffConfirmedAfter": 2.5,
-  "rates": {
-    "captcha": 0.5,
-    "captchaFailure": 0.05,
-    "captchaSecondsMin": 3,
-    "captchaSecondsMax": 8,
-    "proxyFailure": 0.025,
-    "rateLimit": 0.02,
-    "forbidden": 0.01,
-    "serverError": 0.015,
-    "loginRejected": 0.05,
-    "paymentDeclined": 0.08
-  },
-  "products": [
-    { "code": "9900000000000001", "name": "Starlight Critters Trainer Box", "price": 49.99 },
-    { "code": "9900000000000002", "name": "Silver Jubilee Card Tin", "price": 24.99 }
-  ],
-  "restocks": [
-    { "product": "9900000000000001", "at": 24, "stock": 7, "rivals": 3, "rivalSeconds": 6, "announced": true },
-    { "product": "9900000000000002", "at": 30, "stock": 4, "rivals": 1, "rivalSeconds": 8, "announced": true },
-    { "product": "9900000000000001", "at": 44, "stock": 2, "rivals": 1, "rivalSeconds": 6 }
-  ],
-  "groups": [
-    {
-      "name": "Trainer box",
-      "mode": "safe",
-      "count": 10,
-      "profiles": ["Home", "School", "Parents"],
-      "url": "https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/",
-      "maxPrice": 59.99
-    },
-    {
-      "name": "Card tin",
-      "mode": "safe",
-      "count": 3,
-      "profiles": ["Home", "School"],
-      "url": "https://shop.example.com/p/silver-jubilee-card-tin/9900000000000002/",
-      "handoff": true
-    },
-    {
-      "name": "Last minute",
-      "mode": "surprise",
-      "count": 3,
-      "profiles": ["Parents"],
-      "url": "https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/",
-      "afterpay": true,
-      "startAt": 18
-    },
-    { "name": "New accounts", "mode": "generator", "count": 2, "startAt": 5 }
-  ]
+    "description": "Long wait, small stock, a second small restock",
+    "seed": 2021,
+    "end": 60,
+    "restocks": [
+        {"at": 20, "stock": 5, "rivals": 2, "price": 49.99},
+        {"at": 42, "stock": 2, "rivals": 1, "price": 49.99}
+    ],
+    "chances": {
+        "captcha": 0.4,
+        "captcha_fails": 0.05,
+        "proxy_error": 0.025,
+        "rate_limit": 0.02,
+        "banned": 0.015,
+        "bad_login": 0.04,
+        "declined": 0.08
+    }
 }

@@ -1,2 +1,2 @@
-textual>=8.2,<9
+colorama==0.4.6
 pytest>=8,<10

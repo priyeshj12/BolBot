@@ -1,30 +1,24 @@
-from collections.abc import Callable
-
 import pytest
 
-from bolbot.config import Config, load_config
-from bolbot.engine.engine import Engine
-from bolbot.events import Event
-from bolbot.sim.scenario import load_scenario
-
-RunScenario = Callable[..., tuple[Engine, list[Event]]]
+from bolbot.config import load_config, load_scenario
+from bolbot.release import Release
+from bolbot.stats import Stats
 
 
-@pytest.fixture(scope="session")
-def config() -> Config:
+@pytest.fixture
+def config():
     return load_config()
 
 
 @pytest.fixture
-def run_scenario(config: Config) -> RunScenario:
-    """Play a scenario without waiting and return the engine and everything it published."""
+def make_release(config):
+    """Makes a release that never waits and keeps its log in release.lines."""
 
-    def run(name: str, seed: int | None = None) -> tuple[Engine, list[Event]]:
-        scenario = load_scenario(name, config.profiles)
-        engine = Engine(config, scenario, seed=seed, speed=None)
-        events: list[Event] = []
-        engine.bus.subscribe(events.append)
-        engine.run_scripted()
-        return engine, events
+    def make(scenario="hyped_release", seed=1, debug=False, speed=None):
+        config.settings["debug"] = debug
+        lines = []
+        release = Release(config, load_scenario(scenario), Stats(), seed, speed, lines.append)
+        release.lines = lines
+        return release
 
-    return run
+    return make
