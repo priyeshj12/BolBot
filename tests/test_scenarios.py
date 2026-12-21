@@ -17,11 +17,11 @@ from bolbot.events import (
     TaskAdded,
 )
 from bolbot.models import TaskState
-from bolbot.sim.scenario import SANDBOX, load_scenario, scenario_names
+from bolbot.sim.scenario import demo_names, load_scenario
 
 from .conftest import RunScenario
 
-SCRIPTED = [name for name in scenario_names() if name != SANDBOX]
+SCRIPTED = demo_names()
 
 
 def test_the_three_promised_scenarios_ship() -> None:

@@ -60,6 +60,7 @@ class Engine:
             seed=self.seed,
             bus=self.bus,
             now=self._now,
+            call_later=self.scheduler.call_later,
             bench_after=settings.proxy_bench_after,
             bench_seconds=settings.proxy_bench_seconds,
         )

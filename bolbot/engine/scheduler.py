@@ -28,7 +28,10 @@ class Signal:
 class Worker:
     """One task thread and the baton that lets it run."""
 
-    def __init__(self, name: str, body: "Callable[[Worker], None]") -> None:
+    def __init__(
+        self, number: int, name: str, body: "Callable[[Worker], None]"
+    ) -> None:
+        self.number = number
         self.name = name
         self.body = body
         self.baton = Lock()
@@ -47,10 +50,12 @@ class Scheduler:
         self._returned.acquire()
         self._order = count()
         self._agenda: list[tuple[float, int, int, Worker | Callable[[], None]]] = []
-        self._workers: list[Worker] = []
+        self._workers: set[Worker] = set()
         self._inbox: deque[Callable[[], None]] = deque()
         self._wakeup = Wakeup()
         self._error: BaseException | None = None
+        self._finished: Callable[[], bool] = lambda: False
+        self._stopping = False
 
     # Called from the thread that holds the baton.
 
@@ -60,8 +65,8 @@ class Scheduler:
         The body still runs when the worker is cancelled before it started. Its first wait
         then raises TaskStopped, so it can always clean up in one place.
         """
-        worker = Worker(name, body)
-        self._workers.append(worker)
+        worker = Worker(next(self._order), name, body)
+        self._workers.add(worker)
         self._make_appointment(worker, self.clock.now)
         return worker
 
@@ -118,6 +123,7 @@ class Scheduler:
 
         With `keep_alive` an empty agenda means waiting for `post()` instead of returning.
         """
+        self._finished = finished
         try:
             while self._error is None:
                 self._empty_inbox()
@@ -175,15 +181,36 @@ class Scheduler:
             worker.thread.start()
         worker.baton.release()
         self._returned.acquire()
-        if worker.done:
-            worker.thread.join()
-            self._workers.remove(worker)
 
     def _hand_back(self, worker: Worker) -> None:
-        self._returned.release()
-        worker.baton.acquire()
+        """Let others run until this worker is due again."""
+        successor = self._successor()
+        if successor is None:
+            self._returned.release()
+        elif successor is not worker:
+            successor.baton.release()
+        if successor is not worker:
+            worker.baton.acquire()
         if worker.cancelled:
             raise TaskStopped("stopped")
+
+    def _successor(self) -> Worker | None:
+        """Shortcut at full speed: the worker that can go next without the main loop.
+
+        Switching threads is the most expensive thing this program does. Passing the baton
+        directly saves one switch, and saves both when the same worker is due again.
+        """
+        if self.clock.speed is not None or self._stopping or self._inbox:
+            return None
+        self._drop_outdated()
+        if self._finished() or not self._agenda:
+            return None
+        moment, _, _, target = self._agenda[0]
+        if not isinstance(target, Worker) or target.thread is None:
+            return None
+        heapq.heappop(self._agenda)
+        self.clock.advance(moment, self._wakeup)
+        return target
 
     def _thread_main(self, worker: Worker) -> None:
         worker.baton.acquire()
@@ -195,11 +222,15 @@ class Scheduler:
             self._error = self._error or problem
         finally:
             worker.done = True
+            self._workers.remove(worker)
             self._returned.release()
 
     def _stop_all(self) -> None:
         """Stop every worker, so that no thread outlives the run."""
-        for worker in list(self._workers):
+        self._stopping = True
+        for worker in sorted(self._workers, key=lambda worker: worker.number):
             worker.cancelled = True
             while not worker.done:
                 self._give_baton(worker)
+            if worker.thread is not None:
+                worker.thread.join()

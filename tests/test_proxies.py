@@ -1,13 +1,29 @@
-from bolbot.events import Event, EventBus, ProxyStatus
+from collections.abc import Callable
+
+from bolbot.events import Event, EventBus, ProxyChanged, ProxyStatus
 from bolbot.masking import Secret
 from bolbot.services.proxies import DIRECT, Proxy, ProxyPool
 
 
 class Clock:
-    now = 0.0
+    """A clock that moves by hand and runs what became due on the way."""
+
+    def __init__(self) -> None:
+        self.now = 0.0
+        self._planned: list[tuple[float, Callable[[], None]]] = []
 
     def __call__(self) -> float:
         return self.now
+
+    def call_later(self, delay: float, action: Callable[[], None]) -> None:
+        self._planned.append((self.now + delay, action))
+
+    def move_to(self, moment: float) -> None:
+        due = [plan for plan in self._planned if plan[0] <= moment]
+        self._planned = [plan for plan in self._planned if plan[0] > moment]
+        for self.now, action in due:
+            action()
+        self.now = moment
 
 
 def build(count: int, clock: Clock, events: list[Event] | None = None) -> ProxyPool:
@@ -19,7 +35,13 @@ def build(count: int, clock: Clock, events: list[Event] | None = None) -> ProxyP
         for n in range(1, count + 1)
     ]
     return ProxyPool(
-        proxies, seed=1, bus=bus, now=clock, bench_after=2, bench_seconds=30
+        proxies,
+        seed=1,
+        bus=bus,
+        now=clock,
+        call_later=clock.call_later,
+        bench_after=2,
+        bench_seconds=30,
     )
 
 
@@ -48,9 +70,15 @@ def test_failing_proxy_is_benched_and_comes_back() -> None:
     pool.report_failure(bad)
     assert bad.status(clock()) is ProxyStatus.BENCHED
     assert all(pool.assign() is not bad for _ in range(5))
-    clock.now = 30.0
+    clock.move_to(30.0)
     assert bad.status(clock()) is not ProxyStatus.BENCHED
-    assert len(events) == 2
+    assert bad.failures == 0
+    statuses = [event.status for event in events if isinstance(event, ProxyChanged)]
+    assert [status is ProxyStatus.BENCHED for status in statuses] == [
+        False,
+        True,
+        False,
+    ]
 
 
 def test_success_resets_the_failure_count() -> None:
@@ -75,7 +103,7 @@ def test_all_benched_uses_the_first_one_back() -> None:
     pool = build(2, clock)
     first, second = pool.members
     for proxy, moment in ((second, 0.0), (first, 10.0)):
-        clock.now = moment
+        clock.move_to(moment)
         pool.report_failure(proxy)
         pool.report_failure(proxy)
     assert pool.assign() is second

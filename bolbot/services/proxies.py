@@ -5,6 +5,7 @@ The proxies are labels. No connection is ever made through them, or to them.
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import partial
 from random import Random
 from typing import Final
 
@@ -59,11 +60,13 @@ class ProxyPool:
         seed: int,
         bus: EventBus,
         now: Callable[[], float],
+        call_later: Callable[[float, Callable[[], None]], None],
         bench_after: int,
         bench_seconds: float,
     ) -> None:
         self._bus = bus
         self._now = now
+        self._call_later = call_later
         self._bench_after = bench_after
         self._bench_seconds = bench_seconds
         self.direct = ProxyHealth(DIRECT, latency_ms=40, unreliability=0.2)
@@ -116,7 +119,14 @@ class ProxyPool:
         proxy.failures += 1
         if proxy.failures >= self._bench_after and proxy is not self.direct:
             proxy.benched_until = self._now() + self._bench_seconds
+            self._call_later(self._bench_seconds, partial(self._return, proxy))
         self._publish(proxy)
+
+    def _return(self, proxy: ProxyHealth) -> None:
+        """Let a benched proxy play again with a clean record."""
+        if proxy.benched_until == self._now():
+            proxy.failures = 0
+            self._publish(proxy)
 
     def record_test(self, proxy: ProxyHealth, latency_ms: int, *, passed: bool) -> None:
         """Store the outcome of a simulated proxy test."""

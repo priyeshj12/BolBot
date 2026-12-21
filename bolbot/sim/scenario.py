@@ -83,6 +83,11 @@ def scenario_names(folder: Path = SCENARIO_DIR) -> tuple[str, ...]:
     return tuple(sorted(path.stem for path in folder.glob("*.json")))
 
 
+def demo_names() -> tuple[str, ...]:
+    """Return the scenarios that bring their own tasks and can be played as a demo."""
+    return tuple(name for name in scenario_names() if name != SANDBOX)
+
+
 def load_scenario(
     name: str, profiles: Mapping[str, Profile], folder: Path = SCENARIO_DIR
 ) -> Scenario:
