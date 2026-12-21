@@ -4,7 +4,7 @@
   "duration": 60,
   "handoffConfirmedAfter": 2.5,
   "rates": {
-    "captcha": 0.35,
+    "captcha": 0.5,
     "captchaFailure": 0.05,
     "captchaSecondsMin": 3,
     "captchaSecondsMax": 8,

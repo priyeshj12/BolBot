@@ -12,7 +12,8 @@ from bolbot.errors import BolBotError
 from bolbot.recording import Recorder
 from bolbot.services.analytics import Analytics, summary_lines
 from bolbot.services.exporter import Exporter
-from bolbot.sim.scenario import DEFAULT_DEMO, SANDBOX, load_scenario, scenario_names
+from bolbot.sim.scenario import DEFAULT_DEMO, SANDBOX, demo_names, load_scenario
+from bolbot.ui.app import BolBotApp
 from bolbot.ui.headless import HeadlessPrinter, print_summary
 
 
@@ -42,9 +43,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument(
         "--scenario",
-        choices=scenario_names(),
+        choices=demo_names(),
         metavar="NAME",
-        help=f"which release to play: {', '.join(scenario_names())} "
+        help=f"which release to play: {', '.join(demo_names())} "
         f"(default: {DEFAULT_DEMO})",
     )
     parser.add_argument(
@@ -78,6 +79,13 @@ def run_headless(engine: Engine) -> None:
     print_summary(summary_lines(analytics, engine.scenario.name, engine.seed))
 
 
+def run_dashboard(engine: Engine, *, scripted: bool) -> None:
+    app = BolBotApp(engine, scripted=scripted)
+    app.run()
+    if app.crash is not None:
+        raise app.crash
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     parser = build_parser()
     options = parser.parse_args(arguments)
@@ -94,7 +102,10 @@ def main(arguments: Sequence[str] | None = None) -> int:
             engine.bus.subscribe(recorder)
         if options.export:
             engine.bus.subscribe(exporter)
-        run_headless(engine)
+        if options.headless:
+            run_headless(engine)
+        else:
+            run_dashboard(engine, scripted=scripted)
         if options.record:
             recorder.write(options.record)
         if options.export:
