@@ -11,6 +11,11 @@ class LoginResult:
     email: str
     needed_captcha: bool
 
+    @property
+    def summary(self) -> str:
+        suffix = " after a captcha" if self.needed_captcha else ""
+        return f"logged in as {self.email}{suffix}"
+
 
 def log_in(ctx: TaskContext) -> LoginResult:
     store, session, account = ctx.store, ctx.session, ctx.task.account
@@ -24,5 +29,4 @@ def log_in(ctx: TaskContext) -> LoginResult:
         store.log_in(session, account, tokens, captcha)
     ctx.use_captcha()
     store.verify_login(session)
-    ctx.note(f"logged in as {account.email}")
     return LoginResult(account.email, needed_captcha=captcha is not None)

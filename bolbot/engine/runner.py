@@ -58,7 +58,7 @@ class TaskRunner:
             self._proxies.release(ctx.session.proxy)
 
     def _buy(self) -> None:
-        self._stage(TaskState.LOGIN, log_in)
+        self._ctx.note(self._stage(TaskState.LOGIN, log_in).summary)
         self._publish_order(self._buy_when_available())
 
     def _buy_when_available(self) -> Order:
@@ -67,10 +67,10 @@ class TaskRunner:
         reason = ""
         for _ in range(ctx.settings.max_rounds):
             ctx.machine.move(TaskState.MONITOR, reason)
-            wait_for_stock(ctx)
+            ctx.note(wait_for_stock(ctx).summary)
             started = ctx.now
             try:
-                self._stage(TaskState.CART, fill_cart)
+                ctx.note(self._stage(TaskState.CART, fill_cart).summary)
                 plan = self._stage(TaskState.CHECKOUT, open_checkout)
             except BackToMonitor as problem:
                 reason = str(problem)

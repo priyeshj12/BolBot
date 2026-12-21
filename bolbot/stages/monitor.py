@@ -3,14 +3,23 @@
 from dataclasses import dataclass
 
 from bolbot.errors import MonitorTimeout
-from bolbot.models import Product, format_price
+from bolbot.models import format_price
 from bolbot.stages.base import TaskContext
+from bolbot.store import Offer
 
 
 @dataclass(frozen=True, slots=True)
 class MonitorResult:
-    product: Product
+    offer: Offer
     waited: float
+
+    @property
+    def summary(self) -> str:
+        price = format_price(self.offer.product.price_cents)
+        return (
+            f"woken by the monitor after {self.waited:.1f} s: "
+            f"{self.offer.stock} in stock at {price}"
+        )
 
 
 def wait_for_stock(ctx: TaskContext) -> MonitorResult:
@@ -23,6 +32,4 @@ def wait_for_stock(ctx: TaskContext) -> MonitorResult:
     )
     if offer is None:
         raise MonitorTimeout
-    price = format_price(offer.product.price_cents)
-    ctx.note(f"woken by the monitor: {offer.stock} in stock at {price}")
-    return MonitorResult(offer.product, waited=ctx.now - started)
+    return MonitorResult(offer, waited=ctx.now - started)

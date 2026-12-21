@@ -12,27 +12,28 @@ from bolbot.store import Offer
 class CartResult:
     offer: Offer
     quantity: int
-    removed: int
+
+    @property
+    def summary(self) -> str:
+        return f"added {self.quantity} x {self.offer.product.name} to the cart"
 
 
 def fill_cart(ctx: TaskContext) -> CartResult:
-    removed = clear_cart(ctx)
+    clear_cart(ctx)
     offer = choose_offer(ctx)
     quantity = ctx.task.options.quantity
     ctx.scheduler.sleep(ctx.worker, ctx.settings.add_to_cart_delay)
     ctx.store.add_to_basket(ctx.session, offer, quantity)
-    ctx.note(f"added {quantity} x {offer.product.name} to the cart")
-    return CartResult(offer, quantity, removed)
+    return CartResult(offer, quantity)
 
 
-def clear_cart(ctx: TaskContext) -> int:
-    """Remove everything that is still in the basket and return how much that was."""
+def clear_cart(ctx: TaskContext) -> None:
+    """Remove everything that is still in the basket."""
     items = ctx.store.read_basket(ctx.session)
     for item in items:
         ctx.store.remove_item(ctx.session, item)
     if items:
         ctx.note(f"cleared {len(items)} old item(s) from the cart")
-    return len(items)
 
 
 def choose_offer(ctx: TaskContext) -> Offer:

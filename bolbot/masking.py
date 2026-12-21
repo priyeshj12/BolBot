@@ -6,15 +6,15 @@ MASK: Final = "****"
 
 
 class Secret:
-    """A string that only shows its value through an explicit `reveal()` call."""
+    """A string that never shows its value.
+
+    There is no way to read it back, because nothing in a simulation needs the real thing.
+    """
 
     __slots__ = ("_value",)
 
     def __init__(self, value: str) -> None:
         self._value = value
-
-    def reveal(self) -> str:
-        return self._value
 
     def __str__(self) -> str:
         return MASK
