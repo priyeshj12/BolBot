@@ -101,6 +101,15 @@ def test_demo_ends_on_the_results(
     }
 
 
+def test_q_quits_from_the_results(drive: Callable[..., BolBotApp]) -> None:
+    async def steps(app: BolBotApp, pilot: Pilot[None]) -> None:
+        await dialog_opened(app, pilot, ResultsDialog)
+        await pilot.press("q")
+        await wait_until(pilot, lambda: not app.is_running)
+
+    drive(steps, scenario="quiet_restock", speed=None)
+
+
 def test_every_tab_opens_and_the_label_stays(drive: Callable[..., BolBotApp]) -> None:
     async def steps(app: BolBotApp, pilot: Pilot[None]) -> None:
         for number in "1234567":
