@@ -152,6 +152,9 @@ def test_quick_task_dialog(drive: Callable[..., BolBotApp]) -> None:
         assert "no product code" in str(problem.render())
         url = "https://shop.example.com/p/1234567890/"
         app.screen.query_one("#url", Input).value = url
+        # Textual ignores a button for a moment after it was pressed.
+        button = app.screen.query_one("#confirm")
+        await wait_until(pilot, lambda: not button.has_class("-active"))
         await pilot.click("#confirm")
         await wait_until(pilot, lambda: rows(app, "groups") == 5)
 
