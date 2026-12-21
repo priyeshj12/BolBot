@@ -1,0 +1,34 @@
+{
+  "description": "Bad proxies, slow captchas, a rate limited store and hardly any stock",
+  "seed": 408,
+  "duration": 90,
+  "rates": {
+    "captcha": 0.7,
+    "captchaFailure": 0.35,
+    "captchaSecondsMin": 6,
+    "captchaSecondsMax": 16,
+    "proxyFailure": 0.09,
+    "rateLimit": 0.08,
+    "forbidden": 0.05,
+    "serverError": 0.07,
+    "loginRejected": 0.15,
+    "paymentDeclined": 0.5
+  },
+  "products": [
+    { "code": "9900000000000004", "name": "Golden Robots Console Pack", "price": 129.99 }
+  ],
+  "restocks": [
+    { "product": "9900000000000004", "at": 25, "stock": 4, "rivals": 2, "rivalSeconds": 4, "announced": true },
+    { "product": "9900000000000004", "at": 60, "stock": 2, "rivals": 1, "rivalSeconds": 10 }
+  ],
+  "groups": [
+    {
+      "name": "Unlucky dozen",
+      "mode": "safe",
+      "count": 12,
+      "profiles": ["Home", "School", "Parents"],
+      "url": "https://shop.example.com/p/golden-robots-console-pack/9900000000000004/"
+    },
+    { "name": "New accounts", "mode": "generator", "count": 3 }
+  ]
+}

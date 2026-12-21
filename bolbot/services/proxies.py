@@ -66,7 +66,7 @@ class ProxyPool:
         self._now = now
         self._bench_after = bench_after
         self._bench_seconds = bench_seconds
-        self._direct = ProxyHealth(DIRECT, latency_ms=40, unreliability=0.2)
+        self.direct = ProxyHealth(DIRECT, latency_ms=40, unreliability=0.2)
         self._pool = [
             self._describe(proxy, derive(seed, "proxy", proxy.label))
             for proxy in proxies
@@ -91,8 +91,8 @@ class ProxyPool:
         comes back first is used, so a task never crashes over its proxies.
         """
         if not self._pool:
-            self._direct.tasks += 1
-            return self._direct
+            self.direct.tasks += 1
+            return self.direct
         now = self._now()
         usable = [p for p in self._pool if p.status(now) is not ProxyStatus.BENCHED]
         if len(usable) > 1:
@@ -114,7 +114,7 @@ class ProxyPool:
     def report_failure(self, proxy: ProxyHealth) -> None:
         """Count a failure and bench the proxy once it reaches the limit."""
         proxy.failures += 1
-        if proxy.failures >= self._bench_after and proxy is not self._direct:
+        if proxy.failures >= self._bench_after and proxy is not self.direct:
             proxy.benched_until = self._now() + self._bench_seconds
         self._publish(proxy)
 

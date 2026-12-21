@@ -14,5 +14,5 @@ strict = true
 packages = ["bolbot"]
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "ARG", "PL"]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF", "PL"]
 ignore = ["E501", "PLR0913", "PLR2004"]

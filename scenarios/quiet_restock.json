@@ -1,0 +1,44 @@
+{
+  "description": "A calm restock that is too expensive at first, then drops in price",
+  "seed": 25,
+  "duration": 60,
+  "rates": {
+    "captcha": 0.1,
+    "captchaFailure": 0,
+    "captchaSecondsMin": 2,
+    "captchaSecondsMax": 5,
+    "proxyFailure": 0.01,
+    "rateLimit": 0.01,
+    "forbidden": 0,
+    "serverError": 0.01,
+    "loginRejected": 0,
+    "paymentDeclined": 0
+  },
+  "products": [
+    { "code": "9900000000000003", "name": "Pocket Dragons Booster Bundle", "price": 39.99 }
+  ],
+  "restocks": [
+    { "product": "9900000000000003", "at": 12, "stock": 12, "rivals": 2, "rivalSeconds": 20 }
+  ],
+  "priceChanges": [
+    { "product": "9900000000000003", "at": 24, "price": 27.5 }
+  ],
+  "groups": [
+    {
+      "name": "Bargain hunters",
+      "mode": "safe",
+      "count": 4,
+      "profiles": ["Home", "School"],
+      "url": "https://shop.example.com/p/pocket-dragons-booster-bundle/9900000000000003/",
+      "quantity": 2,
+      "maxPrice": 29.99
+    },
+    {
+      "name": "Any price",
+      "mode": "surprise",
+      "count": 1,
+      "profiles": ["Parents"],
+      "url": "https://shop.example.com/p/pocket-dragons-booster-bundle/9900000000000003/"
+    }
+  ]
+}
