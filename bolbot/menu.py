@@ -1,0 +1,137 @@
+import signal
+import sys
+import time
+
+from colorama import Fore
+
+from bolbot.clock import Clock
+from bolbot.config import ROOT, get_product_code, load_config
+from bolbot.console import LINE, clear, setup
+from bolbot.errors import ConfigError
+from bolbot.export import save_checkouts
+from bolbot.release import Release
+from bolbot.shop import BolShop
+from bolbot.stats import Stats
+
+OUTPUT = ROOT / "successful_checkouts.csv"
+OPTIONS = """\
+1. Start safe tasks with created accounts
+2. Start surprise tasks with created accounts
+3. Start account generator
+4. Test proxies
+5. Show stats
+6. Exit"""
+
+
+def make_release(config, stats):
+    if any(account.email.endswith("@example.com") for account in config.accounts):
+        raise ConfigError("tasks.csv still has the example accounts, fill in your own first")
+    return Release(config, stats, Clock(), BolShop)
+
+
+class Menu:
+    def __init__(self, config, make_release, output):
+        self.config = config
+        self.make_release = make_release
+        self.output = output
+        self.stats = Stats()
+
+    def show_header(self):
+        print(LINE)
+        print("BolBot | V2.0.0")
+        print(LINE)
+        print("Loaded settings.json successfully")
+        print(f"Loaded {len(self.config.accounts)} tasks successfully")
+        print(f"Loaded {len(self.config.proxies)} proxies successfully")
+        print(f"Webhook: {'on' if self.config.settings['webHook'] else 'off'}")
+        print(f"Delay: {self.config.settings['delay']}ms")
+        print(f"ATC Delay: {self.config.settings['atcDelay']}ms")
+        print(LINE)
+
+    def loop(self):
+        actions = {
+            "1": self.safe_mode,
+            "2": self.surprise_mode,
+            "3": self.generator,
+            "4": self.test_proxies,
+            "5": self.show_stats,
+        }
+        while True:
+            print(OPTIONS)
+            choice = input(time.strftime("[%H:%M:%S]") + " Please select: ").strip()
+            if choice == "6":
+                return
+            print(LINE)
+            try:
+                if choice not in actions:
+                    raise ConfigError("That is not a valid option!")
+                actions[choice]()
+            except ConfigError as error:
+                print(Fore.RED + str(error))
+            print(LINE)
+
+    def safe_mode(self):
+        accounts = self.choose_group()
+        print(f"Starting {len(accounts)} safe tasks, ctrl+c to stop")
+        self.run(lambda release: release.run_safe(accounts))
+
+    def surprise_mode(self):
+        url = input("Paste the product URL for surprise mode\n").strip()
+        product_code = get_product_code(url)
+        accounts = self.choose_group()
+        print(f"Starting {len(accounts)} surprise tasks for {product_code}, ctrl+c to stop")
+        self.run(lambda release: release.run_surprise(accounts, url, product_code))
+
+    def generator(self):
+        print("Left out of this version, the old code is in the old folder")
+
+    def test_proxies(self):
+        if not self.config.proxies:
+            raise ConfigError("No proxies in proxylist.txt")
+        self.run(lambda release: release.test_proxies())
+
+    def show_stats(self):
+        print("\n".join(self.stats.lines()))
+
+    def choose_group(self):
+        groups = list(dict.fromkeys(account.group for account in self.config.accounts))
+        for number, group in enumerate(groups, start=1):
+            amount = sum(account.group == group for account in self.config.accounts)
+            print(f"{number}. {group} ({amount} tasks)")
+        while True:
+            choice = input("Which group? Press enter for all: ").strip()
+            if not choice:
+                return self.config.accounts
+            if choice in [str(number + 1) for number in range(len(groups))]:
+                name = groups[int(choice) - 1]
+                return [account for account in self.config.accounts if account.group == name]
+            print(Fore.RED + "That is not a valid option!")
+
+    def run(self, start):
+        release = self.make_release(self.config, self.stats)
+        already_saved = len(self.stats.orders)
+        old_handler = signal.signal(signal.SIGINT, lambda *_: release.clock.stop())
+        try:
+            start(release)
+        finally:
+            signal.signal(signal.SIGINT, old_handler)
+        if release.clock.stopped:
+            print("Stopped all tasks")
+        orders = self.stats.orders[already_saved:]
+        if orders:
+            save_checkouts(orders, self.output)
+            print(f"Saved {len(orders)} checkouts to {self.output}")
+
+
+def main():
+    setup()
+    try:
+        menu = Menu(load_config(), make_release, OUTPUT)
+    except ConfigError as error:
+        sys.exit(f"Error: {error}")
+    clear()
+    menu.show_header()
+    try:
+        menu.loop()
+    except (EOFError, KeyboardInterrupt):
+        print()

@@ -1,2 +1,2 @@
-EMAIL,PASSWORD,URL,BANK,QUANTITY,AFTERPAY
-test_mail@catchall.com,Password123,https://www.bol.com/nl/nl/p/maison-martin-margiela/1001004006827830/,INGBNL2A,1,NO
+GROUP,EMAIL,PASSWORD,URL,BANK,QUANTITY,AFTERPAY,MAX_PRICE
+Main,test_mail@example.com,Password123,https://www.bol.com/nl/nl/p/maison-martin-margiela/1001004006827830/,INGBNL2A,1,NO,

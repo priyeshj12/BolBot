@@ -1,0 +1,14 @@
+{
+    "seed": 25,
+    "restocks": [
+        {"at": 12, "stock": 6, "rivals": 1, "price": 64.99},
+        {"at": 24, "stock": 14, "rivals": 2, "price": 44.99}
+    ],
+    "chances": {
+        "captcha": 0,
+        "proxy_error": 0.01,
+        "site_error": 0.015,
+        "bad_login": 0,
+        "payment_failed": 0
+    }
+}
