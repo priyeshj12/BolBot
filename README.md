@@ -214,6 +214,6 @@ All the bugs I found in the old code are in [docs/BEFORE_AFTER.md](docs/BEFORE_A
 
 ## License
 
-**TODO: pick a license**, MIT or "all rights reserved, for viewing only". Until then all rights are reserved.
+MIT, see [LICENSE](LICENSE).
 
 This project is only here to show how it was made. It can not buy anything, log in anywhere or solve captchas. All names belong to their owners.
