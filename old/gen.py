@@ -1,3 +1,4 @@
+"""Old code from February 2025, left as it was. It is not used by the bot and does not run on its own."""
 import requests
 from bs4 import BeautifulSoup
 import time
@@ -26,11 +27,11 @@ def get_registration_tokens(thread, session, proxy):
     }
 
     try:
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.BLUE + "🔄 Fetching registration page tokens...")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.BLUE + "Fetching registration page tokens...")
         response = session.get(REGISTER_URL, headers=headers, proxies=proxy)
 
         if response.status_code != 200:
-            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.RED + f"❌ Failed to load registration page (Status: {response.status_code})")
+            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.RED + f"Failed to load registration page (Status: {response.status_code})")
             return None
 
         soup = BeautifulSoup(response.text, "html.parser")
@@ -41,8 +42,8 @@ def get_registration_tokens(thread, session, proxy):
         # Extract XSRF token from cookies
         xsrf_token = session.cookies.get("XSRF-TOKEN", None)
 
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.GREEN + f"✅ Extracted CSRF Token: {csrf_token}")
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.GREEN + f"✅ Extracted XSRF Token: {xsrf_token}")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.GREEN + f"Extracted CSRF Token: {csrf_token}")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.GREEN + f"Extracted XSRF Token: {xsrf_token}")
 
         return {
             "csrf_token": csrf_token,
@@ -50,7 +51,7 @@ def get_registration_tokens(thread, session, proxy):
         }
 
     except requests.RequestException as e:
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.RED + f"❌ Error fetching registration page: {e}")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread}] " + Fore.RED + f"Error fetching registration page: {e}")
         return None
 
 
@@ -71,12 +72,12 @@ def register_account(thread_id, session, user_data, random_proxy, capmonster_key
     """
 
     for attempt in range(1, retries + 1):
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.BLUE + f"🔄 Attempt {attempt}/{retries}: Fetching registration tokens...")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.BLUE + f"Attempt {attempt}/{retries}: Fetching registration tokens...")
 
         # Fetch required tokens
         tokens = get_registration_tokens(thread_id, session, random_proxy)
         if not tokens:
-            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + "❌ Failed to fetch required tokens for registration.")
+            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + "Failed to fetch required tokens for registration.")
             return False
 
         headers = {
@@ -105,24 +106,24 @@ def register_account(thread_id, session, user_data, random_proxy, capmonster_key
         }
 
                 # First attempt: **Without CAPTCHA**
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.BLUE + "🔄 Sending registration request (without CAPTCHA)...")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.BLUE + "Sending registration request (without CAPTCHA)...")
         response = session.post(REGISTER_SUBMIT_URL, headers=headers, data=data, proxies=random_proxy)
 
         try:
-            response_json = response.json()  # ✅ Parse JSON response
+            response_json = response.json()  # Parse JSON response
         except ValueError:
             response_json = {}
 
         # If registration succeeds without CAPTCHA
         if response.status_code == 200:
-            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.GREEN + "✅ Account registered successfully!")
+            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.GREEN + "Account registered successfully!")
             return True
 
         # Check if CAPTCHA is required
         captcha_required = response_json.get("captchaRequired", False)
 
         if captcha_required:
-            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.YELLOW + "⚠️ CAPTCHA detected! Solving...")
+            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.YELLOW + "CAPTCHA detected! Solving...")
 
             # Re-get the tokens before retrying
             tokens = get_registration_tokens(thread_id, session, random_proxy)
@@ -131,10 +132,10 @@ def register_account(thread_id, session, user_data, random_proxy, capmonster_key
             captcha_token = solve_captcha(thread_id, random_proxy, capmonster_key, REGISTER_SUBMIT_URL, '6LfvbwkTAAAAANOIO8BXcuW1TzqOPfdZ3aUPhuPY')
 
             if not captcha_token:
-                print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + "❌ CAPTCHA solving failed. Retrying registration...")
+                print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + "CAPTCHA solving failed. Retrying registration...")
                 continue  # Retry solving CAPTCHA
 
-            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.GREEN + "✅ CAPTCHA solved! Retrying registration with CAPTCHA...")
+            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.GREEN + "CAPTCHA solved! Retrying registration with CAPTCHA...")
 
             # Add CAPTCHA token to data
             data["g-recaptcha-response"] = captcha_token
@@ -142,21 +143,20 @@ def register_account(thread_id, session, user_data, random_proxy, capmonster_key
             # Retry registration with CAPTCHA token
             response = session.post(REGISTER_SUBMIT_URL, headers=headers, data=data, proxies=random_proxy)
             try:
-                response_json = response.json()  # ✅ Parse JSON again
+                response_json = response.json()  # Parse JSON again
             except ValueError:
                 response_json = {}
 
             if response.status_code == 200:
-                print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.GREEN + "✅ Account registered successfully!")
+                print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.GREEN + "Account registered successfully!")
                 return True
             else:
-                print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + f"❌ Registration failed after solving CAPTCHA. Status: {response.status_code}, Response: {response.text}")
+                print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + f"Registration failed after solving CAPTCHA. Status: {response.status_code}, Response: {response.text}")
 
         else:
-            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + f"❌ Registration failed without CAPTCHA. Status: {response.status_code}, Response: {response.text}")
+            print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + f"Registration failed without CAPTCHA. Status: {response.status_code}, Response: {response.text}")
 
-        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.YELLOW + f"🔄 Retrying registration... ({attempt}/{retries})")
+        print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.YELLOW + f"Retrying registration... ({attempt}/{retries})")
 
-    print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + "❌ Failed to register after all retries.")
+    print(f"[{time.strftime('%H:%M:%S')}] [Task {thread_id}] " + Fore.RED + "Failed to register after all retries.")
     return False
-
