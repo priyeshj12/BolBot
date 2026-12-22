@@ -9,7 +9,7 @@
       "postal_code": "1234 AB",
       "city": "Stad",
       "telephone": "random",
-      "catchall": "@catchall.com",
+      "catchall": "@example.com",
       "quantity": 5
     }
   ]

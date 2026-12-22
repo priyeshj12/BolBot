@@ -1,0 +1,13 @@
+GROUP,EMAIL,PASSWORD,URL,BANK,QUANTITY,AFTERPAY,MAX_PRICE
+Trainer box,collector01@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,INGBNL2A,1,NO,59.99
+Trainer box,collector02@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,RABONL2U,1,NO,59.99
+Trainer box,collector03@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,INGBNL2A,1,YES,59.99
+Trainer box,collector04@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,RABONL2U,1,NO,59.99
+Trainer box,collector05@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,INGBNL2A,1,NO,59.99
+Trainer box,collector06@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,RABONL2U,1,NO,59.99
+Trainer box,collector07@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,INGBNL2A,1,NO,59.99
+Trainer box,collector08@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,RABONL2U,1,YES,59.99
+Trainer box,collector09@example.com,Password123,https://shop.example.com/p/starlight-critters-trainer-box/9900000000000001/,INGBNL2A,1,NO,59.99
+Card tin,collector10@example.com,Password123,https://shop.example.com/p/silver-jubilee-card-tin/9900000000000002/,INGBNL2A,2,NO,
+Card tin,collector11@example.com,Password123,https://shop.example.com/p/silver-jubilee-card-tin/9900000000000002/,INGBNL2A,2,NO,
+Card tin,collector12@example.com,Password123,https://shop.example.com/p/silver-jubilee-card-tin/9900000000000002/,INGBNL2A,2,NO,
