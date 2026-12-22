@@ -34,7 +34,7 @@ Popular products sell out in seconds. A checkout bot does the same as a normal c
 
 There was a huge craze on Pokemon cards when I was in school. I was a huge fan and needed those same items, so I made this. Got some nice pulls from it too, shoutout Hidden Fates and the 25th anniversary set.
 
-<!-- TODO: write down what I learned from it. -->
+I learned a lot about requests, how antibot works and how to make Python faster. Later on I would rather have made it in Go or Rust.
 
 ## Installation
 
