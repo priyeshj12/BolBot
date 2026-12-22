@@ -2,7 +2,7 @@
 
 A multi-threaded checkout bot for bol.com, made in Python with requests.
 
-**Archived and only here to show the code.** It was made for the site as it was in February 2025, it is not maintained and I do not expect it to work anymore. This project has nothing to do with bol.com.
+**Archived and only here to show the code.** It was made for the site as it was in February 2025, it is not maintained and I do not expect it to work anymore. I will not fix it.
 
 ```
 ---------------------------------
