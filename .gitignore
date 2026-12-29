@@ -5,3 +5,4 @@ venv/
 .pytest_cache/
 successful_checkouts.csv
 response_dump.html
+bench/certs/
