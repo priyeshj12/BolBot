@@ -29,9 +29,12 @@ PaymentPlan = namedtuple("PaymentPlan", "id order_hash price")
 class BolShop:
     """One session at the shop. Every task has its own."""
 
-    def __init__(self, proxy):
+    def __init__(self, proxy, clock):
+        self.clock = clock
         self.session = requests.Session()
         self.session.headers.update(HEADERS)
+        # After every answer too, or requests still follows a redirect after a stop
+        self.session.hooks["response"].append(lambda *args, **kwargs: clock.check_stop())
         self.use_proxy(proxy)
 
     def use_proxy(self, proxy):
@@ -39,6 +42,7 @@ class BolShop:
 
     def request(self, method, url, **kwargs):
         """Send a request and turn everything that is not OK into an error."""
+        self.clock.check_stop()
         try:
             response = self.session.request(method, url, timeout=TIMEOUT, **kwargs)
         except requests.exceptions.ProxyError:

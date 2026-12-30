@@ -45,7 +45,7 @@ class Monitor:
             raise
 
     def check_until_empty(self, product_code, queue):
-        shop = self.make_shop(self.proxies.no_proxy)
+        shop = self.make_shop(self.proxies.no_proxy, self.clock)
         while True:
             with self.lock:
                 if self.clock.now >= self.stop_at:

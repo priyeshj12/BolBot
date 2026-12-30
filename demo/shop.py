@@ -52,16 +52,17 @@ class FakeSite:
         self.products[code].update(self.clock.now)
         return self.products[code]
 
-    def make_shop(self, proxy):
+    def make_shop(self, proxy, clock):
         self.sessions += 1
-        return FakeShop(self, proxy, self.make_rng(f"session {self.sessions}"))
+        return FakeShop(self, proxy, clock, self.make_rng(f"session {self.sessions}"))
 
 
 class FakeShop:
     """Has the same methods as BolShop."""
 
-    def __init__(self, site, proxy, rng):
+    def __init__(self, site, proxy, clock, rng):
         self.site = site
+        self.clock = clock
         self.rng = rng
         self.basket = [f"sim-item-{i + 1}" for i in range(rng.choice([0, 0, 1, 2]))]
         self.wanted = None
@@ -75,7 +76,7 @@ class FakeShop:
 
     def request(self):
         """Wait as long as a real request would take. Sometimes it goes wrong."""
-        self.site.clock.sleep((self.ping + self.rng.randint(60, 240)) / 1000)
+        self.clock.sleep((self.ping + self.rng.randint(60, 240)) / 1000)
         luck = self.rng.random()
         if luck < self.proxy_chance:
             raise ProxyError("Proxy error")

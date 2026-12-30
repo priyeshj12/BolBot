@@ -61,7 +61,7 @@ class ProxyPool:
 
     def test(self, proxy, make_shop):
         """Thread for the proxy tester."""
-        shop = make_shop(proxy)
+        shop = make_shop(proxy, self.clock)
         started = self.clock.now
         try:
             shop.open_homepage()

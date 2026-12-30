@@ -37,6 +37,9 @@ class Release:
         for number, task in enumerate(tasks):
             self.clock.start_thread(task.start, delay=number * THREAD_DELAY)
         self.clock.run()
+        if self.clock.stopped:
+            for task in tasks:
+                task.stop()
 
     def test_proxies(self):
         for proxy in self.proxies.proxies:

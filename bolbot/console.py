@@ -38,4 +38,5 @@ class Log:
         self.write = write
 
     def __call__(self, name, message, colour=INFO):
+        self.clock.check_stop()
         self.write(f"[{self.clock.time()}] [{name}] {colour}- {message}{Style.RESET_ALL}")
