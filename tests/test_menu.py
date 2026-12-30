@@ -133,6 +133,33 @@ def test_orders_are_not_lost_when_the_file_does_not_open(menu, order, capsys):
     assert capsys.readouterr().out == f"Saved 2 checkouts to {menu.output}\n"
 
 
+class CountedList(list):
+    """Counts how often someone goes through it."""
+
+    passes = 0
+
+    def __iter__(self):
+        self.passes += 1
+        return super().__iter__()
+
+
+def test_choose_group(monkeypatch, capsys, config):
+    names = ["Tin", "Box", "Tin", "Pack", "Box", "Tin"]
+    accounts = CountedList(config.accounts[0]._replace(group=name, email=f"{i}@x") for i, name in enumerate(names))
+    menu = Menu(config._replace(accounts=accounts), None, None)
+
+    def choose(*answers):
+        answers = iter(answers)
+        monkeypatch.setattr("builtins.input", lambda question: next(answers))
+        return menu.choose_group()
+
+    assert choose("") is accounts
+    assert capsys.readouterr().out == "1. Tin (3 tasks)\n2. Box (2 tasks)\n3. Pack (1 tasks)\n"
+    assert accounts.passes == 1  # and not once more for every group
+    assert choose("1") == [accounts[0], accounts[2], accounts[5]]
+    assert choose("0", "4", "01", "-1", "Box", "2") == [accounts[1], accounts[4]]
+
+
 def test_example_accounts_are_never_sent_to_the_shop(play):
     output = play(load_config(), make_real_release, "1", "", "6")
     assert "tasks.csv still has the example accounts" in output
