@@ -6,18 +6,19 @@ Biggest win with the lowest risk first. All numbers come from the scripts in `be
 
 | Rank | Branch | Win | Risk | Before | After |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `10wh-save-orders-right-away` | High: payment links are not late, and not lost when the bot is killed | Low | In the csv after 597 s (time out 600 s), 0 of 9 orders left after a kill | After 0.1 s, 9 of 9 left |
-| 2 | `10wh-stop-right-away` | High on a slow or hanging site. Also: ctrl+c before the payment means no order | Low | 32.0 s and 30 more requests | 0.6 s and none |
-| 3 | `10wh-parse-one-page-at-a-time` (fallback, not needed if `10wh-read-pages-with-lxml` works out) | High from 10 tasks, none with 1 task. Slower on one busy core | Low | 32.1 s CPU, last order after 21.8 s (10 tasks) | 6.8 s CPU, 5.8 s |
-| 4 | `10wh-faster-startup` | Medium: every start, but the first real release starts 0.1 s later | Low | 143 ms until the menu | 30 ms |
-| 5 | `10wh-group-menu` | Low: only noticeable from about 1,900 groups | Low | 2,983 ms with 10,000 groups | 3.7 ms |
+| 1 | `10wh-read-pages-with-lxml` | High: 29 times less CPU from 10 tasks, 1.3 times faster orders with 1 task | Low | 33.4 s CPU, last order after 23.1 s, 205 MB (10 tasks) | 1.1 s, 2.7 s, 130 MB |
+| 2 | `10wh-save-orders-right-away` | High: payment links are not late, and not lost when the bot is killed | Low | In the csv after 597 s (time out 600 s), 0 of 9 orders left after a kill | After 0.1 s, 9 of 9 left |
+| 3 | `10wh-stop-right-away` | High on a slow or hanging site. Also: ctrl+c before the payment means no order | Low | 32.0 s and 30 more requests | 0.6 s and none |
+| 4 | `10wh-log-does-not-block` | High when the terminal is paused, otherwise nothing. Also: no lines that run into each other | Low | First order after 32.1 s (paused for 30 s) | 3.0 s |
+| 5 | `10wh-faster-startup` | Medium: every start, but the first real release starts 0.1 s later | Low | 143 ms until the menu | 30 ms |
+| 6 | `10wh-group-menu` | Low: only noticeable from about 1,900 groups | Low | 2,983 ms with 10,000 groups | 3.7 ms |
+
+`10wh-parse-one-page-at-a-time` is a smaller version of number 1 (32.1 to 6.8 s CPU) and not needed any more.
 
 ## Being built, numbers from prototypes
 
 | Branch | Win | Risk | Before | After |
 | --- | --- | --- | --- | --- |
-| `10wh-read-pages-with-lxml` | High | Medium, working on low | 30.0 s CPU, first order after 19.8 s (10 tasks) | 1.1 s CPU, 2.6 s |
-| `10wh-log-does-not-block` | High when the terminal freezes. Also: no garbled lines | Medium, working on low | First order after 32.3 s (frozen for 30 s) | 3.0 s |
 | `10wh-fresh-connection` | High when a connection died silently during the wait, otherwise nothing | Low | Order 14.3 s after the restock | 2.2 s |
 
 ## Looked at, not worth it
