@@ -7,16 +7,16 @@ Biggest win with the lowest risk first. All numbers come from the scripts in `be
 | Rank | Branch | Win | Risk | Before | After |
 | --- | --- | --- | --- | --- | --- |
 | 1 | `10wh-save-orders-right-away` | High: payment links are not late, and not lost when the bot is killed | Low | In the csv after 597 s (time out 600 s), 0 of 9 orders left after a kill | After 0.1 s, 9 of 9 left |
-| 2 | `10wh-parse-one-page-at-a-time` (fallback, not needed if `10wh-read-pages-with-lxml` works out) | High from 10 tasks, none with 1 task. Slower on one busy core | Low | 32.1 s CPU, last order after 21.8 s (10 tasks) | 6.8 s CPU, 5.8 s |
-| 3 | `10wh-faster-startup` | Medium: every start, but the first real release starts 0.1 s later | Low | 143 ms until the menu | 30 ms |
-| 4 | `10wh-group-menu` | Low: only noticeable from about 1,900 groups | Low | 2,983 ms with 10,000 groups | 3.7 ms |
+| 2 | `10wh-stop-right-away` | High on a slow or hanging site. Also: ctrl+c before the payment means no order | Low | 32.0 s and 30 more requests | 0.6 s and none |
+| 3 | `10wh-parse-one-page-at-a-time` (fallback, not needed if `10wh-read-pages-with-lxml` works out) | High from 10 tasks, none with 1 task. Slower on one busy core | Low | 32.1 s CPU, last order after 21.8 s (10 tasks) | 6.8 s CPU, 5.8 s |
+| 4 | `10wh-faster-startup` | Medium: every start, but the first real release starts 0.1 s later | Low | 143 ms until the menu | 30 ms |
+| 5 | `10wh-group-menu` | Low: only noticeable from about 1,900 groups | Low | 2,983 ms with 10,000 groups | 3.7 ms |
 
 ## Being built, numbers from prototypes
 
 | Branch | Win | Risk | Before | After |
 | --- | --- | --- | --- | --- |
 | `10wh-read-pages-with-lxml` | High | Medium, working on low | 30.0 s CPU, first order after 19.8 s (10 tasks) | 1.1 s CPU, 2.6 s |
-| `10wh-stop-right-away` | High on a slow or hanging site. Also: no new order after ctrl+c | Medium, working on low | 31.9 s and 30 more requests | 0.5 s and none |
 | `10wh-log-does-not-block` | High when the terminal freezes. Also: no garbled lines | Medium, working on low | First order after 32.3 s (frozen for 30 s) | 3.0 s |
 | `10wh-fresh-connection` | High when a connection died silently during the wait, otherwise nothing | Low | Order 14.3 s after the restock | 2.2 s |
 
