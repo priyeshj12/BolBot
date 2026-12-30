@@ -2,7 +2,7 @@
 import random
 
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
-from bolbot.shop import Offer, PaymentPlan
+from bolbot.offers import Offer, PaymentPlan
 
 OTHER_SELLERS = ["Bolder Deals", "Example Trading", "Sample Resale"]
 

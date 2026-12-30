@@ -6,7 +6,7 @@ from bolbot.clock import Stopped
 from bolbot.console import BAD, BUSY, GOOD, INFO, format_price
 from bolbot.discord import send_webhook
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
-from bolbot.shop import find_shop_offer
+from bolbot.offers import find_shop_offer
 
 ATTEMPTS = {"Safe": 3, "Surprise": 5}
 PAYMENT_ATTEMPTS = 5

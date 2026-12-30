@@ -3,7 +3,7 @@ import threading
 from bolbot.clock import Stopped
 from bolbot.console import BUSY, GOOD
 from bolbot.errors import GiveUp, SiteError
-from bolbot.shop import find_shop_offer
+from bolbot.offers import find_shop_offer
 
 
 class Monitor:
