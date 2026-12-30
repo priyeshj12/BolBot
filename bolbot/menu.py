@@ -1,5 +1,6 @@
 import signal
 import sys
+import threading
 import time
 
 from colorama import Fore
@@ -35,6 +36,8 @@ class Menu:
         self.make_release = make_release
         self.output = output
         self.stats = Stats()
+        self.saved = 0  # how many orders of the stats are in the output
+        self.save_error = None
 
     def show_header(self):
         print(LINE)
@@ -109,18 +112,43 @@ class Menu:
 
     def run(self, start):
         release = self.make_release(self.config, self.stats)
-        already_saved = len(self.stats.orders)
+        already_saved = self.saved
+        done = threading.Event()
+        saver = threading.Thread(target=self.keep_saving, args=[done], daemon=True)
+        saver.start()
         old_handler = signal.signal(signal.SIGINT, lambda *_: release.clock.stop())
         try:
             start(release)
         finally:
+            done.set()
+            saver.join()
             signal.signal(signal.SIGINT, old_handler)
         if release.clock.stopped:
             print("Stopped all tasks")
-        orders = self.stats.orders[already_saved:]
-        if orders:
+        if self.saved > already_saved:
+            print(f"Saved {self.saved - already_saved} checkouts to {self.output}")
+        unsaved = self.stats.orders[self.saved :]
+        if unsaved:
+            print(Fore.RED + f"Could not save {len(unsaved)} checkouts to {self.output}: {self.save_error}")
+            for order in unsaved:
+                print(f"{order.number} {order.email}: {order.payment_url or 'AfterPay'}")
+
+    def keep_saving(self, done):
+        """Has its own thread, so no task has to wait for the disk and no link has to wait for the last task."""
+        while not done.wait(0.2):
+            self.save()
+        self.save()
+
+    def save(self):
+        """Save the orders that are not in the output yet."""
+        orders = self.stats.orders[self.saved :]
+        if not orders:
+            return
+        try:
             save_checkouts(orders, self.output)
-            print(f"Saved {len(orders)} checkouts to {self.output}")
+            self.saved += len(orders)
+        except OSError as error:  # disk full, or open in Excel. The next save tries again
+            self.save_error = error
 
 
 def main():

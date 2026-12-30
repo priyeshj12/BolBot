@@ -92,6 +92,31 @@ def test_csv_gets_longer(make_release, config, tmp_path):
     assert len(rows) == 2 * len(release.stats.orders) > 0
 
 
+class FullDisk:
+    """A csv writer that runs out of space halfway through the first row."""
+
+    def __init__(self, file):
+        self.file = file
+
+    def writerow(self, row):
+        self.file.write("half a r")
+        self.file.flush()
+        raise OSError("No space left on device")
+
+
+def test_full_disk_leaves_no_half_order(make_release, config, monkeypatch, tmp_path):
+    release = make_release()
+    release.run_safe(config.accounts)
+    first, *others = release.stats.orders
+    for orders in ([first], others):
+        with monkeypatch.context() as patch, pytest.raises(OSError, match="No space"):
+            patch.setattr("csv.writer", FullDisk)
+            save_checkouts(orders, tmp_path / "orders.csv")
+        save_checkouts(orders, tmp_path / "orders.csv")
+    save_checkouts(release.stats.orders, tmp_path / "expected.csv")
+    assert (tmp_path / "orders.csv").read_bytes() == (tmp_path / "expected.csv").read_bytes()
+
+
 @pytest.fixture
 def discord(monkeypatch):
     """Catches the webhooks. Change discord.status to let them fail."""

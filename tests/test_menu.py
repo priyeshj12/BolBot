@@ -1,8 +1,12 @@
+import csv
+import signal
+import threading
 import unicodedata
 
 import pytest
 
 from bolbot.config import ROOT, load_config
+from bolbot.export import save_checkouts
 from bolbot.menu import Menu
 from bolbot.menu import make_release as make_real_release
 from demo.__main__ import main as demo
@@ -34,6 +38,23 @@ def fake(make_release):
     return make
 
 
+@pytest.fixture
+def menu(config, fake, tmp_path):
+    return Menu(config, fake, tmp_path / "orders.csv")
+
+
+@pytest.fixture
+def order(make_release, config):
+    release = make_release()
+    release.run_safe(config.accounts)
+    return release.stats.orders[0]._replace(payment_url="https://pay.example.com/1")
+
+
+def saved_numbers(menu):
+    with menu.output.open(encoding="utf-8", newline="") as file:
+        return [row["Order Number"] for row in csv.DictReader(file)]
+
+
 def test_every_option(play, config, fake, tmp_path):
     output = play(config, fake, "1", "", "2", "https://shop.example.com/p/x/1234567890/", "2", "3", "4", "5", "6")
     assert "Starting 12 safe tasks" in output
@@ -47,6 +68,69 @@ def test_wrong_answers(play, config, fake):
     output = play(config, fake, "9", "hello", "2", "no url", "1", "8", "2", "6")
     assert output.count("That is not a valid option!") == 3
     assert "No product code found" in output
+
+
+def test_order_is_saved_before_the_last_task_is_done(menu, order, monkeypatch):
+    saved = threading.Event()
+    monkeypatch.setattr("bolbot.menu.save_checkouts", lambda *args: (save_checkouts(*args), saved.set()))
+
+    def start(release):
+        menu.stats.add_order(order)
+        assert saved.wait(10)
+        assert saved_numbers(menu) == [order.number]
+
+    menu.run(start)
+    assert saved_numbers(menu) == [order.number]
+
+
+def test_tasks_do_not_wait_for_a_slow_disk(menu, order, monkeypatch):
+    writing, tasks_done, in_time = threading.Event(), threading.Event(), []
+
+    def save_slowly(orders, path):
+        writing.set()
+        in_time.append(tasks_done.wait(10))
+        save_checkouts(orders, path)
+
+    def start(release):
+        menu.stats.add_order(order)
+        assert writing.wait(10)
+        release.run_safe(menu.config.accounts)
+        tasks_done.set()
+
+    monkeypatch.setattr("bolbot.menu.save_checkouts", save_slowly)
+    menu.run(start)
+    assert all(in_time)
+    assert saved_numbers(menu) == [order.number for order in menu.stats.orders]
+    assert len(menu.stats.orders) > 1
+
+
+def test_every_order_is_saved_once(menu, capsys):
+    amounts = []
+    for _ in range(3):
+        before = len(menu.stats.orders)
+        menu.run(lambda release: release.run_safe(menu.config.accounts))
+        amounts.append(len(menu.stats.orders) - before)
+    assert saved_numbers(menu) == [order.number for order in menu.stats.orders]
+    output = capsys.readouterr().out.splitlines()
+    assert output == [f"Saved {amount} checkouts to {menu.output}" for amount in amounts]
+
+
+def test_ctrl_c_saves_the_orders(menu, order, capsys):
+    menu.run(lambda release: (menu.stats.add_order(order), signal.raise_signal(signal.SIGINT)))
+    assert saved_numbers(menu) == [order.number]
+    assert capsys.readouterr().out == f"Stopped all tasks\nSaved 1 checkouts to {menu.output}\n"
+
+
+def test_orders_are_not_lost_when_the_file_does_not_open(menu, order, capsys):
+    menu.output.mkdir()  # a folder does not open as a file
+    menu.run(lambda release: menu.stats.add_order(order))
+    output = capsys.readouterr().out
+    assert "Could not save 1 checkouts" in output and order.payment_url in output
+    assert "Saved" not in output
+    menu.output.rmdir()
+    menu.run(lambda release: menu.stats.add_order(order))
+    assert saved_numbers(menu) == [order.number] * 2
+    assert capsys.readouterr().out == f"Saved 2 checkouts to {menu.output}\n"
 
 
 def test_example_accounts_are_never_sent_to_the_shop(play):
