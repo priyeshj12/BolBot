@@ -1,6 +1,7 @@
 """The real requests, answered with pages that look like the ones the bot was made for."""
 import json
 from io import BytesIO
+from types import SimpleNamespace
 from urllib.parse import parse_qs
 
 import pytest
@@ -9,7 +10,7 @@ import requests
 from bolbot import endpoints
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
 from bolbot.proxies import Proxy
-from bolbot.shop import BolShop, Offer, PaymentPlan, find_shop_offer
+from bolbot.shop import MAX_IDLE, BolShop, Offer, PaymentPlan, find_shop_offer
 
 LOGIN_PAGE = """
 <input aria-hidden="true" readonly value="csrf123"><input aria-hidden="true" readonly value="crv456">
@@ -35,6 +36,7 @@ class FakeAnswers(requests.adapters.BaseAdapter):
         super().__init__()
         self.answers = []
         self.requests = []
+        self.closed = 0
 
     def add(self, text="", status=200, url=None, error=None):
         self.answers.append((text, status, url, error))
@@ -53,7 +55,7 @@ class FakeAnswers(requests.adapters.BaseAdapter):
         return response
 
     def close(self):
-        pass
+        self.closed += 1
 
 
 @pytest.fixture
@@ -202,6 +204,40 @@ def test_bad_status(shop, site):
     site.add(status=429)
     with pytest.raises(SiteError, match="Status 429"):
         shop.open_homepage()
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    clock = SimpleNamespace(now=1000.0)
+    monkeypatch.setattr("bolbot.shop.time", SimpleNamespace(monotonic=lambda: clock.now))
+    return clock
+
+
+def test_new_connection_after_a_long_wait(clock, shop, site):
+    shop.session.cookies.set("XSRF-TOKEN", "xsrf", domain=".bol.com")
+    for seconds, closed in ((0, 0), (MAX_IDLE, 0), (MAX_IDLE + 1, 1), (1, 1), (600, 2)):
+        clock.now += seconds
+        site.add()
+        shop.open_homepage()
+        assert site.closed == closed
+    # It is still the same session
+    assert len(site.requests) == 5
+    assert site.requests[-1].headers == site.requests[0].headers
+    assert site.requests[-1].headers["Cookie"] == "XSRF-TOKEN=xsrf"
+
+
+def test_a_slow_answer_is_not_a_long_wait(clock, shop, site, monkeypatch):
+    def slow_send(request, **kwargs):
+        clock.now += MAX_IDLE + 1
+        return FakeAnswers.send(site, request, **kwargs)
+
+    monkeypatch.setattr(site, "send", slow_send)
+    site.add(error=requests.exceptions.ReadTimeout())
+    site.add()
+    with pytest.raises(SiteError, match="ReadTimeout"):
+        shop.open_homepage()
+    shop.open_homepage()
+    assert site.closed == 0
 
 
 def test_proxy_password_is_never_in_an_error(site):

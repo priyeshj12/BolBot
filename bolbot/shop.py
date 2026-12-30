@@ -1,6 +1,7 @@
 """The requests to bol.com, as they were in February 2025. Not maintained."""
 import json
 import re
+import time
 from collections import namedtuple
 
 import requests
@@ -13,6 +14,9 @@ from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
 SHOP = "bol.com"
 DUMP = ROOT / "response_dump.html"
 TIMEOUT = 10
+# A router can forget a quiet connection after a few minutes without telling anyone, and then the next request
+# waits for the whole TIMEOUT. Retries wait 16 seconds at most, so normally only a wait for stock takes over 30.
+MAX_IDLE = 30
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -33,12 +37,15 @@ class BolShop:
         self.session = requests.Session()
         self.session.headers.update(HEADERS)
         self.use_proxy(proxy)
+        self.last_used = time.monotonic()
 
     def use_proxy(self, proxy):
         self.session.proxies = {"http": proxy.url, "https": proxy.url} if proxy.url else {}
 
     def request(self, method, url, **kwargs):
         """Send a request and turn everything that is not OK into an error."""
+        if time.monotonic() - self.last_used > MAX_IDLE:
+            self.session.close()  # only closes the connections, the cookies and headers stay
         try:
             response = self.session.request(method, url, timeout=TIMEOUT, **kwargs)
         except requests.exceptions.ProxyError:
@@ -46,6 +53,8 @@ class BolShop:
         except requests.RequestException as error:
             # Only the type, the full text can have the proxy password in it
             raise SiteError(f"Request failed: {type(error).__name__}") from None
+        finally:
+            self.last_used = time.monotonic()
         if not response.ok:
             raise SiteError(f"Status {response.status_code} from {url}")
         return response
