@@ -7,6 +7,7 @@ import pytest
 import requests
 
 from bolbot import endpoints
+from bolbot.clock import Clock
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
 from bolbot.proxies import Proxy
 from bolbot.shop import BolShop, Offer, PaymentPlan, find_shop_offer
@@ -63,7 +64,7 @@ def site():
 
 @pytest.fixture
 def shop(site):
-    shop = BolShop(Proxy())
+    shop = BolShop(Proxy(), Clock())
     shop.session.mount("https://", site)
     return shop
 
@@ -205,7 +206,7 @@ def test_bad_status(shop, site):
 
 
 def test_proxy_password_is_never_in_an_error(site):
-    shop = BolShop(Proxy("192.0.2.1", "80", "user", "hunter2"))
+    shop = BolShop(Proxy("192.0.2.1", "80", "user", "hunter2"), Clock())
     shop.session.mount("https://", site)
     site.add(error=requests.exceptions.ProxyError("http://user:hunter2@192.0.2.1:80"))
     site.add(error=requests.exceptions.ConnectTimeout("http://user:hunter2@192.0.2.1:80"))

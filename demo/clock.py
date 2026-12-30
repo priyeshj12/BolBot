@@ -22,6 +22,7 @@ class SimulatedClock:
         self.error = None
         self._agenda = []  # (time, order, baton) of everyone who sleeps
         self._parked = {}  # batons of everyone who waits for something else
+        self._paying = []  # threads that go on after a stop
         self._order = count()
         self._started = 0.0
         self._interrupt = threading.Event()
@@ -42,6 +43,7 @@ class SimulatedClock:
         def body():
             baton.acquire()
             try:
+                self.check_stop()
                 target(*args)
             except Stopped:
                 pass
@@ -67,9 +69,16 @@ class SimulatedClock:
         self.stopped = True
         self._interrupt.set()
 
-    def sleep(self, seconds):
-        if self.stopped:
+    def check_stop(self):
+        if self.stopped and threading.current_thread() not in self._paying:
             raise Stopped
+
+    def must_finish(self):
+        self.check_stop()
+        self._paying.append(threading.current_thread())
+
+    def sleep(self, seconds):
+        self.check_stop()
         baton = self._new_baton()
         self._plan(seconds, baton)
         self._hand_over(baton)
@@ -101,8 +110,7 @@ class SimulatedClock:
     def _hand_over(self, baton):
         self._wake_next()
         baton.acquire()
-        if self.stopped:
-            raise Stopped
+        self.check_stop()
 
     def _wake_next(self):
         if not self._agenda and self._parked:
@@ -115,6 +123,7 @@ class SimulatedClock:
             self._finished.set()
             return
         moment, _, baton = heapq.heappop(self._agenda)
+        # After a stop the time stands still, so a payment that has to finish does that at once
         if self.speed and not self.stopped:
             left = self._started + moment / self.speed - time.perf_counter()
             if left > 0:

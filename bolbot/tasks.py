@@ -1,3 +1,4 @@
+import threading
 from collections import namedtuple
 from enum import Enum
 
@@ -59,32 +60,42 @@ class Task:
         self.state = State.IDLE
         self.proxy = None
         self.shop = None
+        self.lock = threading.Lock()
 
     def log(self, message, colour=INFO):
         self.release.log(self.name, message, colour)
 
     def set_state(self, state):
-        if state not in NEXT_STATES.get(self.state, set()) | {State.FAILED, State.STOPPED}:
-            raise RuntimeError(f"{self.name} can not go from {self.state.value} to {state.value}")
-        self.state = state
+        with self.lock:
+            if self.state is State.STOPPED:
+                raise Stopped  # the release did not wait for this task
+            if state not in NEXT_STATES.get(self.state, set()) | {State.FAILED, State.STOPPED}:
+                raise RuntimeError(f"{self.name} can not go from {self.state.value} to {state.value}")
+            self.state = state
+
+    def stop(self):
+        """Called by the release, because the thread of the task can still hang in a request."""
+        with self.lock:
+            if self.state in (State.SUCCESS, State.FAILED):
+                return
+            self.state = State.STOPPED
+        self.release.stats.add_stopped()
 
     def start(self):
         stats = self.release.stats
         self.proxy = self.release.proxies.get()
-        self.shop = self.release.make_shop(self.proxy)
-        self.log(f"Using {self.proxy.name}")
+        self.shop = self.release.make_shop(self.proxy, self.clock)
         try:
+            self.log(f"Using {self.proxy.name}")
             order = self.work()
             self.set_state(State.SUCCESS)
             stats.add_order(order)
             self.notify(order)
         except GiveUp as error:
             self.log(f"{error}. Task stopped", BAD)
-            stats.add_failed(self.state.value)
+            failed_at = self.state.value
             self.set_state(State.FAILED)
-        except Stopped:
-            stats.add_stopped()
-            self.set_state(State.STOPPED)
+            stats.add_failed(failed_at)
         finally:
             self.release.proxies.give_back(self.proxy)
 
@@ -101,6 +112,7 @@ class Task:
             except SoldOut as error:
                 self.log(str(error), BAD)
                 continue
+            self.clock.must_finish()  # half a payment can leave an order that nobody knows about
             number, payment_url = self.do(State.PAYMENT, lambda plan=plan: self.pay(plan))
             seconds = self.clock.now - started
             self.log(f"Checkout complete: order {number}, {format_price(plan.price)}, {seconds:.2f} sec", GOOD)
