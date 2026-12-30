@@ -15,11 +15,15 @@ Biggest win with the lowest risk first. All numbers come from the scripts in `be
 
 `10wh-parse-one-page-at-a-time` is a smaller version of number 1 (32.1 to 6.8 s CPU) and not needed any more.
 
-## Being built, numbers from prototypes
+## Your choice
 
 | Branch | Win | Risk | Before | After |
 | --- | --- | --- | --- | --- |
-| `10wh-fresh-connection` | High when a connection died silently during the wait, otherwise nothing | Low | Order 14.3 s after the restock | 2.2 s |
+| `10wh-fresh-connection` | High when a connection died silently during a long wait, but slightly slower when it did not. How often that happens is unknown | Low | Dead: 14.25 s. Healthy: 2.17 s | Dead: 2.24 s. Healthy: 2.24 s |
+
+## All together
+
+`10wh-all-together` has numbers 1 to 6 in one branch, with the conflicts solved. 136 tests pass on Python 3.11 and 3.13. With 10 tasks: 0.9 s CPU instead of 30.6 s, the last order after 2.6 s instead of 21.0 s.
 
 ## Looked at, not worth it
 
