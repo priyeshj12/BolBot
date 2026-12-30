@@ -1,5 +1,6 @@
 """The real requests, answered with pages that look like the ones the bot was made for."""
 import json
+import sys
 from io import BytesIO
 from urllib.parse import parse_qs
 
@@ -9,7 +10,7 @@ import requests
 from bolbot import endpoints
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
 from bolbot.proxies import Proxy
-from bolbot.shop import BolShop, Offer, PaymentPlan, find_shop_offer
+from bolbot.shop import BolShop, Offer, PaymentPlan, find_shop_offer, read_page
 
 LOGIN_PAGE = """
 <input aria-hidden="true" readonly value="csrf123"><input aria-hidden="true" readonly value="crv456">
@@ -24,6 +25,7 @@ OFFERS_PAGE = """
   <li class="media"><p class="u-nosp">Sold Out Shop</p></li>
 </ul>
 """
+OFFER = '<li class="media"><p class="u-nosp">{}</p><a data-test="add-to-basket" data-offer-uid="222"></a></li>'
 CHECKOUT_PAGE = '<script>{"paymentPlanId":"987","orderCandidateHash":"abc123","price":4999}</script>'
 PLAN = PaymentPlan("987", "abc123", 4999)
 
@@ -129,6 +131,79 @@ def test_offers_and_add_to_cart(shop, site):
     }
 
 
+@pytest.mark.parametrize(
+    "name",
+    [
+        " \n bol.com\u00a0",
+        "b&#111;l.com",
+        "<b>bol</b><i>.com</i>",
+        "bol<!-- not a seller -->.com",
+        "bol.com<script>var seller</script>",
+        "bol.com<style>p {}</style><template>Seller</template>",
+    ],
+)
+def test_name_of_the_seller(shop, site, name):
+    site.add(f'<ul id="offers">{OFFER.format(name)}</ul>')
+    assert shop.get_offers("1234567890") == [Offer("bol.com", "222")]
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        # Not neat, but a browser can read it
+        "<UL ID=offers><LI CLASS=media><P CLASS=u-nosp>bol.com</P><A DATA-TEST=add-to-basket DATA-OFFER-UID=222>",
+        """<ul id="offers"><li class='big\n\tmedia  x'><p class="x u-nosp">bol.com
+        <a data-offer-uid="222" href="#" data-test="add-to-basket">""",
+        # Stray characters in a tag
+        f'<ul id="offers""><li class="big"">{OFFER.format("bol.com")}</ul>',
+        f'<ul id="offers" {{><li class="big"\0>{OFFER.format("bol.com")}</ul>',
+        # Things before the offers
+        f'<?xml version="1.0" encoding="iso-8859-1"?><ul id="offers">{OFFER.format("bol.com")}</ul>',
+        f'\ufeff<!DOCTYPE html><ul id="offers">{OFFER.format("bol.com")}</ul>',
+        f'{"<div>" * 400}<ul id="offers">{OFFER.format("bol.com")}</ul>',
+        # An example for the scripts of the page
+        f'<ul id="offers"><template>{OFFER.format("{seller}")}</template>{OFFER.format("bol.com")}</ul>',
+    ],
+)
+def test_offer_on_a_messy_page(shop, site, page):
+    site.add(page)
+    assert shop.get_offers("1234567890") == [Offer("bol.com", "222")]
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        f'<ol id="offers">{OFFER.format("bol.com")}</ol>',
+        f'<ul id="other-offers">{OFFER.format("bol.com")}</ul>',
+        f'<!-- <ul id="offers">{OFFER.format("bol.com")}</ul> -->',
+        f'<ul id="offers">{OFFER.format("bol.com").replace("media", "media-old")}</ul>',
+        f'<ul id="offers">{OFFER.format("bol.com").replace("u-nosp", "")}</ul>',
+        f'<ul id="offers">{OFFER.format("bol.com").replace("add-to-basket", "sold-out")}</ul>',
+    ],
+)
+def test_not_an_offer(shop, site, page):
+    site.add(page)
+    assert shop.get_offers("1234567890") == []
+
+
+def test_tokens_with_special_characters(shop, site):
+    site.add(
+        '<input value="no" aria-hidden="true"><input value="no" readonly>'
+        '<input value="a&amp;b+/=" readonly="readonly" aria-hidden="true">'
+        "<input readonly value='\u00e9\"' aria-hidden=true>"
+    )
+    assert shop.get_login_tokens() == ("a&b+/=", '\u00e9"')
+
+
+def test_basket_with_special_characters(shop, site):
+    site.add(
+        '<script type="application/json" data-payload-id="menu">{}</script>'
+        '<script data-payload-id="basket" type="application/json">\n'
+        '{"itemRows": [{"id": "<b>&amp;\u00e9</b>"}]}</script>'
+    )
+    assert shop.get_basket() == ["<b>&amp;\u00e9</b>"]
+
+
 def test_checkout(shop, site):
     site.add(CHECKOUT_PAGE)
     assert shop.open_checkout() == PLAN
@@ -139,6 +214,12 @@ def test_checkout_with_inputs(shop, site):
         '<input name="paymentPlanId" value="987"><input name="orderCandidateHash" value="abc123">'
         '<script>{"price":4999}</script>'
     )
+    assert shop.open_checkout() == PLAN
+
+
+@pytest.mark.parametrize("empty", ['<input name="paymentPlanId">', '<input name="paymentPlanId" value="">'])
+def test_checkout_with_an_empty_input(shop, site, empty):
+    site.add(empty + CHECKOUT_PAGE)
     assert shop.open_checkout() == PLAN
 
 
@@ -196,6 +277,32 @@ def test_unknown_page_gives_a_clear_error(shop, site, step):
     site.add("<html>Something new</html>")
     with pytest.raises(SiteError, match="Could not find"):
         getattr(shop, step)()
+
+
+@pytest.mark.parametrize("page", ["", " \n", "\0", "<!DOCTYPE html>", "<!-- nothing -->", "Down for maintenance"])
+def test_page_without_tags(shop, site, page, monkeypatch, tmp_path):
+    monkeypatch.setattr("bolbot.shop.DUMP", tmp_path / "dump.html")
+    for step in (shop.get_login_tokens, shop.get_basket, shop.open_checkout):
+        site.add(page)
+        with pytest.raises(SiteError, match="Could not find"):
+            step()
+    site.add(page)
+    assert shop.get_offers("1234567890") == []
+
+
+def test_big_page_is_read_in_one_go():
+    """Coming back to Python for every tag is what made tasks slow each other down."""
+    response = requests.Response()
+    response._content = b"<p>text</p>" * 10_000
+    response.encoding = "utf-8"
+    calls = []
+    sys.setprofile(lambda frame, event, value: calls.append(event))
+    try:
+        page = read_page(response)
+    finally:
+        sys.setprofile(None)
+    assert len(page.xpath("//p")) == 10_000
+    assert len(calls) < 1000
 
 
 def test_bad_status(shop, site):

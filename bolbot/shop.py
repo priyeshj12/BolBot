@@ -1,10 +1,11 @@
 """The requests to bol.com, as they were in February 2025. Not maintained."""
 import json
 import re
+import threading
 from collections import namedtuple
 
 import requests
-from bs4 import BeautifulSoup
+from lxml import etree
 
 from bolbot import endpoints
 from bolbot.config import ROOT
@@ -13,6 +14,10 @@ from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
 SHOP = "bol.com"
 DUMP = ROOT / "response_dump.html"
 TIMEOUT = 10
+# One page at a time. More is hardly faster, and with 100 tasks it takes almost twice the memory
+PARSING = threading.Lock()
+# Goes after an XPath to skip what a visitor never sees, like an example of an offer for the scripts
+VISIBLE = "[not(ancestor::template or ancestor::script or ancestor::style)]"
 HEADERS = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -72,19 +77,19 @@ class BolShop:
             raise SiteError("Could not login")
 
     def get_login_tokens(self):
-        soup = get_soup(self.request("GET", endpoints.LOGIN_PAGE))
-        inputs = soup.find_all("input", {"aria-hidden": "true", "readonly": True})
+        page = read_page(self.request("GET", endpoints.LOGIN_PAGE))
+        inputs = page.xpath("//input[@aria-hidden='true' and @readonly]")
         if len(inputs) < 2:
             raise SiteError("Could not find the login tokens")
-        return inputs[0]["value"], inputs[1]["value"]
+        return inputs[0].attrib["value"], inputs[1].attrib["value"]
 
     def get_basket(self):
         """The ids of all items in the basket."""
-        soup = get_soup(self.request("GET", endpoints.BASKET))
-        script = soup.find("script", {"type": "application/json", "data-payload-id": "basket"})
-        if not script:
+        page = read_page(self.request("GET", endpoints.BASKET))
+        scripts = page.xpath("//script[@type='application/json' and @data-payload-id='basket']")
+        if not scripts:
             raise SiteError("Could not find the basket")
-        return [item["id"] for item in json.loads(script.string).get("itemRows", [])]
+        return [item["id"] for item in json.loads(scripts[0].text).get("itemRows", [])]
 
     def remove_item(self, item_id):
         headers = {**self.xsrf_header(), "Origin": endpoints.SHOP_ORIGIN, "Referer": endpoints.BASKET}
@@ -92,13 +97,14 @@ class BolShop:
 
     def get_offers(self, product_code):
         """Everyone who has the product in stock."""
-        soup = get_soup(self.request("GET", endpoints.OFFERS.format(product_code=product_code)))
+        page = read_page(self.request("GET", endpoints.OFFERS.format(product_code=product_code)))
         offers = []
-        for item in soup.select("ul#offers li.media"):
-            seller = item.select_one("p.u-nosp")
-            button = item.select_one("a[data-test='add-to-basket']")
-            if seller and button:
-                offers.append(Offer(seller.text.strip(), button.get("data-offer-uid")))
+        for item in with_class("media", page.xpath("//ul[@id='offers']//li" + VISIBLE)):
+            sellers = with_class("u-nosp", item.xpath(".//p" + VISIBLE))
+            buttons = item.xpath(".//a[@data-test='add-to-basket']" + VISIBLE)
+            if sellers and buttons:
+                name = "".join(sellers[0].xpath(".//text()" + VISIBLE)).strip()
+                offers.append(Offer(name, buttons[0].get("data-offer-uid")))
         return offers
 
     def add_to_cart(self, product_code, offer, quantity):
@@ -110,9 +116,9 @@ class BolShop:
         if response.url.startswith(endpoints.BASKET):
             raise SoldOut("OOS on checkout")
         # The tokens are in hidden inputs, or else in a script. The price is always in a script.
-        soup = get_soup(response)
-        plan_id = find_input(soup, "paymentPlanId") or find_text(r'"paymentPlanId":"(\d+)"', response)
-        order_hash = find_input(soup, "orderCandidateHash") or find_text(
+        page = read_page(response)
+        plan_id = find_input(page, "paymentPlanId") or find_text(r'"paymentPlanId":"(\d+)"', response)
+        order_hash = find_input(page, "orderCandidateHash") or find_text(
             r'"orderCandidateHash":"([a-f0-9]+)"', response
         )
         price = find_text(r'"price":(\d+)', response)
@@ -182,13 +188,29 @@ class BolShop:
         return response.url
 
 
-def get_soup(response):
-    return BeautifulSoup(response.text, "lxml")
+def read_page(response):
+    """The page as a tree of elements.
+
+    This is lxml without BeautifulSoup, because that comes back to Python for every tag. Tasks that
+    read a page at the same time then keep taking turns, which took far longer than the reading.
+    Only search the tree with xpath(). In lxml 5.3.1 find() and iter() can miss everything on a
+    page with a stray quote in a tag.
+    """
+    text = response.text.strip("\0") or " "  # a page with nothing or only NUL bytes is an error in lxml
+    parser = etree.HTMLParser(huge_tree=True)  # huge_tree, or it stops at 256 tags deep
+    with PARSING:
+        parser.feed(text)
+        page = parser.close()
+    return etree.Element("html") if page is None else page  # None if there was nothing in it
 
 
-def find_input(soup, name):
-    field = soup.find("input", {"name": name})
-    return field.get("value") if field else None
+def with_class(name, elements):
+    return [element for element in elements if name in element.get("class", "").split()]
+
+
+def find_input(page, name):
+    fields = page.xpath("//input[@name=$name]", name=name)
+    return fields[0].get("value") if fields else None
 
 
 def find_text(pattern, response):
