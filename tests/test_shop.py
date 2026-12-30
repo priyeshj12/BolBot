@@ -8,8 +8,9 @@ import requests
 
 from bolbot import endpoints
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
+from bolbot.offers import Offer, PaymentPlan, find_shop_offer
 from bolbot.proxies import Proxy
-from bolbot.shop import BolShop, Offer, PaymentPlan, find_shop_offer
+from bolbot.shop import BolShop
 
 LOGIN_PAGE = """
 <input aria-hidden="true" readonly value="csrf123"><input aria-hidden="true" readonly value="crv456">

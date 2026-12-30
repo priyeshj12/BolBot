@@ -1,3 +1,6 @@
+import signal
+import subprocess
+import sys
 import unicodedata
 
 import pytest
@@ -5,6 +8,8 @@ import pytest
 from bolbot.config import ROOT, load_config
 from bolbot.menu import Menu
 from bolbot.menu import make_release as make_real_release
+from bolbot.shop import BolShop
+from bolbot.stats import Stats
 from demo.__main__ import main as demo
 
 
@@ -52,6 +57,32 @@ def test_wrong_answers(play, config, fake):
 def test_example_accounts_are_never_sent_to_the_shop(play):
     output = play(load_config(), make_real_release, "1", "", "6")
     assert "tasks.csv still has the example accounts" in output
+
+
+def test_the_menu_does_not_wait_for_the_slow_libraries():
+    """They take longer to load than everything else together. In a new process, because the tests load them too."""
+    code = "import sys, bolbot.menu, demo.__main__; bolbot.menu.main(); print(*sys.modules, sep='\\n')"
+    command = [sys.executable, "-c", code]
+    output = subprocess.run(command, cwd=ROOT, input="6\n", capture_output=True, text=True, check=True).stdout
+    assert "Please select" in output
+    assert not {"requests", "bs4", "lxml"} & set(output.splitlines())
+
+
+def test_real_release_uses_the_real_shop(config):
+    accounts = [account._replace(email="me@shop.test") for account in config.accounts]
+    assert make_real_release(config._replace(accounts=accounts), Stats()).make_shop is BolShop
+
+
+def test_ctrl_c_while_the_release_is_made(play, config, fake):
+    """The first one has to load the slow libraries, so there is time to press it."""
+
+    def make(config, stats):
+        signal.raise_signal(signal.SIGINT)
+        return fake(config, stats)
+
+    output = play(config, make, "1", "", "1", "", "6")
+    assert output.count("Stopped all tasks") == 2
+    assert "Saved" not in output
 
 
 def test_demo(capsys, monkeypatch, tmp_path):

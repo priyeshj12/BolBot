@@ -1,5 +1,3 @@
-import requests
-
 from bolbot import endpoints
 from bolbot.console import format_price
 from bolbot.errors import SiteError
@@ -33,6 +31,8 @@ def make_webhook(order):
 
 
 def send_webhook(url, order):
+    import requests  # slow to load, so only when there is something to send
+
     try:
         response = requests.post(url, json=make_webhook(order), timeout=10)
     except requests.RequestException as error:

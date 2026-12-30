@@ -10,7 +10,6 @@ from bolbot.console import LINE, clear, setup
 from bolbot.errors import ConfigError
 from bolbot.export import save_checkouts
 from bolbot.release import Release
-from bolbot.shop import BolShop
 from bolbot.stats import Stats
 
 OUTPUT = ROOT / "successful_checkouts.csv"
@@ -26,6 +25,8 @@ OPTIONS = """\
 def make_release(config, stats):
     if any(account.email.endswith("@example.com") for account in config.accounts):
         raise ConfigError("tasks.csv still has the example accounts, fill in your own first")
+    from bolbot.shop import BolShop  # slow to load, so not before the menu is on the screen
+
     return Release(config, stats, Clock(), BolShop)
 
 
@@ -108,10 +109,14 @@ class Menu:
             print(Fore.RED + "That is not a valid option!")
 
     def run(self, start):
-        release = self.make_release(self.config, self.stats)
         already_saved = len(self.stats.orders)
-        old_handler = signal.signal(signal.SIGINT, lambda *_: release.clock.stop())
+        pressed = []  # ctrl+c while the release is made, the first time that takes a moment
+        old_handler = signal.signal(signal.SIGINT, lambda *_: pressed.append(True))
         try:
+            release = self.make_release(self.config, self.stats)
+            signal.signal(signal.SIGINT, lambda *_: release.clock.stop())
+            if pressed:
+                release.clock.stop()
             start(release)
         finally:
             signal.signal(signal.SIGINT, old_handler)

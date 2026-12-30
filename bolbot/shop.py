@@ -1,7 +1,6 @@
 """The requests to bol.com, as they were in February 2025. Not maintained."""
 import json
 import re
-from collections import namedtuple
 
 import requests
 from bs4 import BeautifulSoup
@@ -9,8 +8,8 @@ from bs4 import BeautifulSoup
 from bolbot import endpoints
 from bolbot.config import ROOT
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
+from bolbot.offers import Offer, PaymentPlan
 
-SHOP = "bol.com"
 DUMP = ROOT / "response_dump.html"
 TIMEOUT = 10
 HEADERS = {
@@ -21,9 +20,6 @@ HEADERS = {
     "Accept-Language": "nl-NL,nl;q=0.9,en-US;q=0.8,en;q=0.7",
     "Referer": endpoints.SHOP_REFERER,
 }
-
-Offer = namedtuple("Offer", "seller uid")
-PaymentPlan = namedtuple("PaymentPlan", "id order_hash price")
 
 
 class BolShop:
@@ -201,11 +197,3 @@ def get_json(response):
         return response.json()
     except ValueError:
         raise SiteError("Expected JSON but got something else") from None
-
-
-def find_shop_offer(offers):
-    """The offer of the shop itself. The name has to match completely, "Bolder Deals" is not it."""
-    for offer in offers:
-        if offer.seller.lower() == SHOP:
-            return offer
-    return None
