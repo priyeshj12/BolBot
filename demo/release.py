@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 
 from bolbot.config import load_config
+from bolbot.console import printer
 from bolbot.errors import ConfigError
 from bolbot.release import Release
 from demo.clock import SimulatedClock
@@ -26,7 +27,7 @@ def load_demo_config():
     return config
 
 
-def make_demo_release(config, stats, scenario, seed, speed=1.0, write=print):
+def make_demo_release(config, stats, scenario, seed, speed=1.0, write=printer):
     """The real release and tasks, with a fake shop and a simulated clock."""
     clock = SimulatedClock(speed)
     site = FakeSite(scenario, clock, seed)
