@@ -1,6 +1,7 @@
 """The requests to bol.com, as they were in February 2025. Not maintained."""
 import json
 import re
+import threading
 from collections import namedtuple
 
 import requests
@@ -24,6 +25,7 @@ HEADERS = {
 
 Offer = namedtuple("Offer", "seller uid")
 PaymentPlan = namedtuple("PaymentPlan", "id order_hash price")
+PARSING = threading.Lock()
 
 
 class BolShop:
@@ -183,7 +185,10 @@ class BolShop:
 
 
 def get_soup(response):
-    return BeautifulSoup(response.text, "lxml")
+    # Taking turns is faster: lxml lets go of the GIL at every tag, so two threads that parse at
+    # the same time spend most of their time on switching between each other
+    with PARSING:
+        return BeautifulSoup(response.text, "lxml")
 
 
 def find_input(soup, name):

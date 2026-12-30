@@ -1,6 +1,9 @@
 """The real requests, answered with pages that look like the ones the bot was made for."""
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
+from types import SimpleNamespace
 from urllib.parse import parse_qs
 
 import pytest
@@ -9,7 +12,7 @@ import requests
 from bolbot import endpoints
 from bolbot.errors import GiveUp, ProxyError, SiteError, SoldOut
 from bolbot.proxies import Proxy
-from bolbot.shop import BolShop, Offer, PaymentPlan, find_shop_offer
+from bolbot.shop import PARSING, BolShop, Offer, PaymentPlan, find_shop_offer, get_soup
 
 LOGIN_PAGE = """
 <input aria-hidden="true" readonly value="csrf123"><input aria-hidden="true" readonly value="crv456">
@@ -196,6 +199,28 @@ def test_unknown_page_gives_a_clear_error(shop, site, step):
     site.add("<html>Something new</html>")
     with pytest.raises(SiteError, match="Could not find"):
         getattr(shop, step)()
+
+
+def test_one_page_at_a_time(monkeypatch):
+    busy, together = [], []
+
+    def parse(text, parser):
+        busy.append(text)
+        together.append(len(busy))
+        time.sleep(0.02)  # so the other threads get here too if nothing stops them
+        busy.pop()
+
+    monkeypatch.setattr("bolbot.shop.BeautifulSoup", parse)
+    with ThreadPoolExecutor(5) as pool:
+        list(pool.map(get_soup, [SimpleNamespace(text="page")] * 5))
+    assert together == [1] * 5
+
+
+def test_crash_in_the_parser_does_not_block_the_other_tasks(monkeypatch):
+    monkeypatch.setattr("bolbot.shop.BeautifulSoup", lambda *args: 1 / 0)
+    with pytest.raises(ZeroDivisionError):
+        get_soup(SimpleNamespace(text="page"))
+    assert not PARSING.locked()
 
 
 def test_bad_status(shop, site):
