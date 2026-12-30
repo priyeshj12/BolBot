@@ -1,4 +1,4 @@
-from bolbot.console import Log
+from bolbot.console import Log, printer
 from bolbot.monitor import Monitor
 from bolbot.proxies import Proxy, ProxyPool
 from bolbot.tasks import Task
@@ -9,7 +9,7 @@ THREAD_DELAY = 0.1  # seconds between starting two threads
 class Release:
     """Starts the tasks for one release and holds everything they share."""
 
-    def __init__(self, config, stats, clock, make_shop, write=print):
+    def __init__(self, config, stats, clock, make_shop, write=printer):
         self.settings = config.settings
         self.stats = stats
         self.clock = clock
@@ -36,9 +36,16 @@ class Release:
         self.tasks = tasks
         for number, task in enumerate(tasks):
             self.clock.start_thread(task.start, delay=number * THREAD_DELAY)
-        self.clock.run()
+        self.wait()
 
     def test_proxies(self):
         for proxy in self.proxies.proxies:
             self.clock.start_thread(self.proxies.test, proxy, self.make_shop)
-        self.clock.run()
+        self.wait()
+
+    def wait(self):
+        """Wait until all threads are done and everything they logged is on the screen."""
+        try:
+            self.clock.run()
+        finally:
+            printer.flush()
