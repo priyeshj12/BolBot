@@ -94,17 +94,17 @@ class Menu:
         print("\n".join(self.stats.lines()))
 
     def choose_group(self):
-        groups = list(dict.fromkeys(account.group for account in self.config.accounts))
-        for number, group in enumerate(groups, start=1):
-            amount = sum(account.group == group for account in self.config.accounts)
-            print(f"{number}. {group} ({amount} tasks)")
+        groups = {}
+        for account in self.config.accounts:
+            groups.setdefault(account.group, []).append(account)
+        for number, (group, accounts) in enumerate(groups.items(), start=1):
+            print(f"{number}. {group} ({len(accounts)} tasks)")
         while True:
             choice = input("Which group? Press enter for all: ").strip()
             if not choice:
                 return self.config.accounts
             if choice in [str(number + 1) for number in range(len(groups))]:
-                name = groups[int(choice) - 1]
-                return [account for account in self.config.accounts if account.group == name]
+                return list(groups.values())[int(choice) - 1]
             print(Fore.RED + "That is not a valid option!")
 
     def run(self, start):
